@@ -30,6 +30,8 @@ export function AdminCsvImportForm() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    // React maakt event.currentTarget leeg zodra de functie op de server wacht.
+    const form = event.currentTarget;
     setError("");
     setFeedback("");
 
@@ -56,7 +58,7 @@ export function AdminCsvImportForm() {
 
     setFeedback(payload?.message || adminText.import.successFallback);
     setFile(null);
-    event.currentTarget.reset();
+    form.reset();
 
     startTransition(() => {
       router.refresh();
