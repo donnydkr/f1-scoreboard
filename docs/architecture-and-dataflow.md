@@ -10,7 +10,7 @@ De app gebruikt server-rendered pagina's binnen de Next.js App Router.
 - `app/public/page.js`: publiek scoreboard
 - `app/invoerscherm/page.js`: invoeren van tijden en coureurs, zonder login
 - `app/admin/page.js`: dashboard met totalen en updatestatus, met login
-- `app/admin/records/page.js`: records zoeken, bewerken, verwijderen, importeren en exporteren, met login
+- `app/admin/records/page.js`: records zoeken, bewerken en verwijderen, met login
 
 Deze pagina's gebruiken `export const dynamic = "force-dynamic"` (behalve de redirect op `/`). Ze worden dus niet statisch gecached en database-updates zijn direct zichtbaar.
 
@@ -73,7 +73,7 @@ De adminpagina's en admin-API's controleren de sessie zelf ook nog een keer.
 
 ## Database wissen
 
-Op `/admin/records` kan een admin de volledige database wissen, na het intypen van `WISSEN`. `DELETE /api/admin/database` verwijdert alle rondetijden, alle coureurs en het actieve circuit. Het admin-wachtwoord blijft bestaan.
+Op `/admin` kan een admin de volledige database wissen, na het intypen van `WISSEN`. `DELETE /api/admin/database` verwijdert alle rondetijden, alle coureurs en het actieve circuit. Het admin-wachtwoord blijft bestaan.
 
 ## Racekalender
 

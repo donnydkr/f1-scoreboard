@@ -1,6 +1,6 @@
 export function AdminLogoutButton() {
   return (
-    <a className="ghost-button" href="/admin/logout">
+    <a className="app-nav-link" href="/admin/logout">
       Uitloggen
     </a>
   );

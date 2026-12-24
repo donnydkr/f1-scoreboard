@@ -1,0 +1,24 @@
+# Losse database voor de preview. Staat helemaal los van docker-compose.yml.
+name: f1-scoreboard-dev
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: f1_preview
+      POSTGRES_USER: f1_preview
+      POSTGRES_PASSWORD: f1_preview
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - f1_scoreboard_dev_data:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U f1_preview -d f1_preview"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  f1_scoreboard_dev_data:
+    name: f1_scoreboard_dev_data

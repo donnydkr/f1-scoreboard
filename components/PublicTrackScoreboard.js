@@ -1,17 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState, useRef } from "react";
-import Link from "next/link";
-import { AdminGearLink } from "@/components/AdminGearLink";
+import { AppHeader } from "@/components/AppHeader";
 import { CircuitRecordCelebration } from "@/components/CircuitRecordCelebration";
+import { CircuitStrip } from "@/components/CircuitStrip";
 import { DriverName } from "@/components/DriverName";
 import { RainIndicator } from "@/components/RainIndicator";
-import { ScoreboardTable } from "@/components/ScoreboardTable";
 import { SetupIndicator } from "@/components/SetupIndicator";
 import { getCircuitAsset, getCircuitFlagAsset } from "@/lib/circuit-assets";
-import { adminText } from "@/lib/admin-text";
+import { getCircuitFacts } from "@/lib/circuit-facts";
 import { publicText } from "@/lib/public-text";
-import { formatLapTime } from "@/lib/time";
+import { formatDate, formatLapTime } from "@/lib/time";
 
 const ALL_TRACKS = publicText.scoreboard.allCircuits;
 
@@ -49,119 +48,128 @@ function getBestLapByTrack(entries) {
   return bestByTrack;
 }
 
-function SeatWheelIcon() {
+function formatGap(ms) {
+  return `+${(ms / 1000).toFixed(3)}`;
+}
+
+function getTopEntries(entries, trackName, limit) {
+  return sortByBestLap(entries.filter((entry) => entry.track_name === trackName)).slice(0, limit);
+}
+
+function TrackRanking({ trackName, entries }) {
+  const topEntries = getTopEntries(entries, trackName, 10);
+  const bestLapTimeMs = topEntries[0]?.lap_time_ms;
+  const circuitImage = getCircuitAsset(trackName);
+  const circuitFlag = getCircuitFlagAsset(trackName);
+  const facts = getCircuitFacts(trackName);
+
   return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M8.5 12h7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <path d="M12 8.5v7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <path d="M9.5 9.5l1.8 2.5L9.5 15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M14.5 9.5l-1.8 2.5L14.5 15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <section className="ranking">
+      <div className="ranking-circuit">
+        <div className="ranking-circuit-name">
+          <h2>{trackName}</h2>
+          {facts ? (
+            <p>
+              {circuitFlag ? <img src={circuitFlag} alt="" aria-hidden="true" /> : null}
+              {facts.country}
+            </p>
+          ) : null}
+        </div>
+        {circuitImage ? <img className="ranking-circuit-image" src={circuitImage} alt="" aria-hidden="true" /> : null}
+        {facts ? (
+          <dl className="circuit-facts">
+            <div>
+              <dt>{publicText.circuitFacts.firstGrandPrix}</dt>
+              <dd>{facts.firstGrandPrix}</dd>
+            </div>
+            <div>
+              <dt>{publicText.circuitFacts.length}</dt>
+              <dd>{facts.lengthKm.toLocaleString("nl-NL", { minimumFractionDigits: 3 })} km</dd>
+            </div>
+            <div className="circuit-facts-record">
+              <dt>{publicText.circuitFacts.lapRecord}</dt>
+              <dd>{facts.lapRecord}</dd>
+              <dd className="circuit-facts-driver">
+                {facts.lapRecordDriver} ({facts.lapRecordYear})
+              </dd>
+            </div>
+          </dl>
+        ) : null}
+      </div>
+
+      {topEntries.length === 0 ? (
+        <p className="empty-state">{publicText.scoreboard.emptyTopLaps}</p>
+      ) : (
+        <ol className="ranking-list">
+          {topEntries.map((entry, index) => (
+            <li key={entry.id} className={`ranking-row${index === 0 ? " ranking-row-best" : ""}`}>
+              <span className="ranking-position">{index + 1}</span>
+              <span className="ranking-driver">
+                <DriverName name={entry.driver_name} />
+              </span>
+              <span className="ranking-details">
+                <span className="ranking-setup">
+                  {entry.setup ? (
+                    <>
+                      <SetupIndicator setup={entry.setup} />
+                      <span className="ranking-setup-label">{entry.setup}</span>
+                    </>
+                  ) : null}
+                </span>
+                <span>{entry.seat}</span>
+                <span>{formatDate(entry.session_date)}</span>
+              </span>
+              <span className="ranking-gap" style={{ animationDelay: `${index * 0.12}s` }}>
+                {index > 0 ? formatGap(entry.lap_time_ms - bestLapTimeMs) : ""}
+              </span>
+              <span className="ranking-time">
+                <RainIndicator isWet={entry.is_wet} size="large" />
+                {formatLapTime(entry.lap_time_ms)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 
-function TrackStatsBlock({ trackName, entries }) {
-  const filteredEntries = entries.filter((entry) => entry.track_name === trackName);
-  const topLapTimes = sortByBestLap(filteredEntries).slice(0, 10);
-  const bestLap = topLapTimes[0];
-  const podiumLapTimes = topLapTimes.slice(0, 5);
-  const bestLapTimeMs = bestLap?.lap_time_ms ?? null;
-  const selectedTrackImage = getCircuitAsset(trackName);
-  const selectedTrackFlag = getCircuitFlagAsset(trackName);
+function CircuitOverview({ tracks, entries, onSelect }) {
+  if (tracks.length === 0) {
+    return <p className="empty-state">{publicText.scoreboard.emptyOverview}</p>;
+  }
 
   return (
-    <section className="track-dashboard-section">
-      <div className="stats-grid">
-        <article className="stat-card">
-          <p className="stat-label">{publicText.scoreboard.selectedCircuitLabel}</p>
-          <div className={selectedTrackImage ? "stat-circuit" : "stat-circuit stat-circuit-centered"}>
-            {selectedTrackImage ? (
-              <img
-                className="stat-circuit-image"
-                src={selectedTrackImage}
-                alt=""
-                aria-hidden="true"
-              />
-            ) : null}
-            <div className="stat-circuit-meta">
-              {selectedTrackFlag ? (
-                <img className="stat-circuit-flag" src={selectedTrackFlag} alt="" aria-hidden="true" />
-              ) : null}
-              <p className="stat-value stat-value-small stat-circuit-name">{trackName}</p>
-            </div>
-          </div>
-        </article>
-        <article className="stat-card">
-          <p className="stat-label">{publicText.scoreboard.fastestLapLabel}</p>
-          <div className="stat-driver-stack">
-            <p className="stat-value">
-              {bestLap ? (
-                <span className="fastest-lap-value">
-                  <span className="lap-value-content">
-                    <span>{formatLapTime(bestLap.lap_time_ms)}</span>
-                    <RainIndicator isWet={bestLap.is_wet} size="large" />
-                  </span>
-                  <span className="fastest-lap-driver">
-                    <DriverName name={bestLap.driver_name} />
-                  </span>
-                </span>
-              ) : (
-                "--:--.---"
-              )}
-            </p>
-            {bestLap?.setup && (
-              <div className="setup-display">
-                <SetupIndicator setup={bestLap.setup} size="large" />
-                <p className="stat-secondary-label">{bestLap.setup}</p>
-              </div>
-            )}
-            {bestLap?.seat && (
-              <div className="seat-display">
-                <span className="seat-display-icon" aria-hidden="true">
-                  <SeatWheelIcon />
-                </span>
-                <p className="stat-secondary-label">{bestLap.seat}</p>
-              </div>
-            )}
-          </div>
-        </article>
-        <article className="stat-card">
-          <p className="stat-label">{publicText.scoreboard.topThreeLabel}</p>
-          {podiumLapTimes.length === 0 ? (
-            <p className="stat-value">-</p>
-          ) : (
-            <div className="podium-list">
-              {podiumLapTimes.map((entry, index) => (
-                <div key={entry.id} className={`podium-item${index === 0 ? " podium-item-best" : ""}`}>
-                  <span className="podium-rank">{index + 1}</span>
-                  <span className="podium-lap">
-                    <span className="lap-value-content">
-                      <span className="podium-lap-time">{formatLapTime(entry.lap_time_ms)}</span>
-                      {index > 0 && Number.isFinite(bestLapTimeMs) ? (
-                        <span
-                          className="podium-lap-delta"
-                          title={`+${formatLapTime(entry.lap_time_ms - bestLapTimeMs)}`}
-                        >
-                          +{formatLapTime(entry.lap_time_ms - bestLapTimeMs)}
-                        </span>
-                      ) : null}
-                      <RainIndicator isWet={entry.is_wet} size="large" />
-                    </span>
-                  </span>
-                  <span className="podium-driver">
-                    <DriverName name={entry.driver_name} />
-                  </span>
-                  {entry.seat ? <span className="podium-seat">{entry.seat}</span> : <span className="podium-seat">-</span>}
-                  <span className="podium-setup">
-                    {entry.setup ? <SetupIndicator setup={entry.setup} /> : "-"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </article>
-      </div>
+    <section className="circuit-overview">
+      {tracks.map((track) => {
+        const [best, ...others] = getTopEntries(entries, track, 3);
+        const circuitImage = getCircuitAsset(track);
+        const circuitFlag = getCircuitFlagAsset(track);
+
+        return (
+          <button key={track} className="circuit-card" type="button" onClick={() => onSelect(track)}>
+            <span className="circuit-card-header">
+              {circuitFlag ? <img className="circuit-strip-flag" src={circuitFlag} alt="" aria-hidden="true" /> : null}
+              <span>{track}</span>
+              {circuitImage ? <img className="circuit-strip-image" src={circuitImage} alt="" aria-hidden="true" /> : null}
+            </span>
+            <span className="circuit-card-best">
+              {formatLapTime(best.lap_time_ms)}
+              <RainIndicator isWet={best.is_wet} size="large" />
+            </span>
+            <span className="circuit-card-driver">
+              <DriverName name={best.driver_name} />
+            </span>
+            {others.map((entry, index) => (
+              <span key={entry.id} className="circuit-card-row">
+                <span>{index + 2}</span>
+                <span className="circuit-card-row-name">{entry.driver_name}</span>
+                <span className="circuit-card-gap">{formatGap(entry.lap_time_ms - best.lap_time_ms)}</span>
+              </span>
+            ))}
+          </button>
+        );
+      })}
     </section>
   );
 }
@@ -183,7 +191,6 @@ export function PublicTrackScoreboard({ entries, initialSelectedTrack = null }) 
   const lastHandledTrackRef = useRef(initialSelectedTrack);
   const seenBestByTrackRef = useRef(new Map());
   const hasInitializedBestRef = useRef(false);
-  const celebrationTimerRef = useRef(null);
   const [celebrationRecord, setCelebrationRecord] = useState(null);
 
   useEffect(() => {
@@ -206,7 +213,7 @@ export function PublicTrackScoreboard({ entries, initialSelectedTrack = null }) 
         seenBestByTrack.set(trackName, {
           id: entry.id,
           lapTimeMs: entry.lap_time_ms,
-          trackName: entry.track_name
+          driverName: entry.driver_name
         });
       });
       hasInitializedBestRef.current = true;
@@ -223,14 +230,15 @@ export function PublicTrackScoreboard({ entries, initialSelectedTrack = null }) 
           trackName: entry.track_name,
           driverName: entry.driver_name,
           lapTimeMs: entry.lap_time_ms,
-          isWet: entry.is_wet
+          isWet: entry.is_wet,
+          previousRecord: previousBest || null
         };
       }
 
       seenBestByTrack.set(trackName, {
         id: entry.id,
         lapTimeMs: entry.lap_time_ms,
-        trackName: entry.track_name
+        driverName: entry.driver_name
       });
     });
 
@@ -240,45 +248,11 @@ export function PublicTrackScoreboard({ entries, initialSelectedTrack = null }) 
   }, [entries]);
 
   useEffect(() => {
-    if (!celebrationRecord) {
-      if (celebrationTimerRef.current) {
-        window.clearTimeout(celebrationTimerRef.current);
-        celebrationTimerRef.current = null;
-      }
-      return undefined;
-    }
-
-    if (celebrationTimerRef.current) {
-      window.clearTimeout(celebrationTimerRef.current);
-    }
-
-    celebrationTimerRef.current = window.setTimeout(() => {
-      setCelebrationRecord(null);
-      celebrationTimerRef.current = null;
-    }, 7000);
-
-    return () => {
-      if (celebrationTimerRef.current) {
-        window.clearTimeout(celebrationTimerRef.current);
-      }
-    };
-  }, [celebrationRecord]);
-
-  useEffect(() => {
     if (selectedTrack !== ALL_TRACKS && !tracks.includes(selectedTrack)) {
       setSelectedTrack(ALL_TRACKS);
     }
   }, [selectedTrack, tracks]);
 
-  const filteredEntries = useMemo(() => {
-    if (selectedTrack === ALL_TRACKS) {
-      return entries;
-    }
-
-    return entries.filter((entry) => entry.track_name === selectedTrack);
-  }, [entries, selectedTrack]);
-
-  const topLapTimes = useMemo(() => sortByBestLap(filteredEntries).slice(0, 10), [filteredEntries]);
   const visibleTracks = useMemo(
     () => tracks.filter((track) => track !== ALL_TRACKS),
     [tracks]
@@ -286,89 +260,17 @@ export function PublicTrackScoreboard({ entries, initialSelectedTrack = null }) 
 
   return (
     <>
-      <header className="hero">
-        <img className="hero-logo" src="/F1_logo.png" alt="F1 logo" />
-        <div className="public-nav-actions">
-          <div className="nav-action-group">
-            <Link href="/invoerscherm" className="ghost-button">
-              {adminText.page.openAdminPage}
-            </Link>
-          </div>
-          <AdminGearLink />
-        </div>
-        <p className="eyebrow">{publicText.page.eyebrow}</p>
-        <h1>{publicText.page.title}</h1>
-        {publicText.page.intro && (
-          <p className="hero-copy">{publicText.page.intro}</p>
-        )}
-      </header>
+      <AppHeader title={publicText.page.title} active="public" />
+
+      <CircuitStrip tracks={tracks} selectedTrack={selectedTrack} onSelect={setSelectedTrack} />
 
       {selectedTrack === ALL_TRACKS ? (
-        <div className="track-dashboard-stack">
-          {visibleTracks.map((track) => (
-            <TrackStatsBlock key={track} trackName={track} entries={entries} />
-          ))}
-        </div>
+        <CircuitOverview tracks={visibleTracks} entries={entries} onSelect={setSelectedTrack} />
       ) : (
-        <TrackStatsBlock trackName={selectedTrack} entries={entries} />
+        <TrackRanking trackName={selectedTrack} entries={entries} />
       )}
 
-      <section className="track-filter-panel">
-        <div className="track-filter-header">
-          <h2>{publicText.scoreboard.circuitMenuTitle}</h2>
-          <p className="subtle">{publicText.scoreboard.circuitMenuIntro}</p>
-        </div>
-        <div className="track-chip-list">
-          {tracks.map((track) => {
-            const imageSrc = getCircuitAsset(track);
-            const flagSrc = getCircuitFlagAsset(track);
-            const hasVisuals = Boolean(imageSrc || flagSrc);
-
-            return (
-              <button
-                key={track}
-                className={
-                  track === selectedTrack
-                    ? hasVisuals
-                      ? "track-chip is-active"
-                      : "track-chip track-chip-text-only is-active"
-                    : hasVisuals
-                      ? "track-chip"
-                      : "track-chip track-chip-text-only"
-                }
-                type="button"
-                onClick={() => setSelectedTrack(track)}
-              >
-                {imageSrc ? (
-                  <img className="track-chip-image" src={imageSrc} alt="" aria-hidden="true" />
-                ) : null}
-                {flagSrc ? (
-                  <img className="track-chip-flag" src={flagSrc} alt="" aria-hidden="true" />
-                ) : null}
-                <span className="track-chip-label">{track}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <ScoreboardTable
-        entries={topLapTimes}
-        title={selectedTrack === ALL_TRACKS ? publicText.scoreboard.topLapsTitle : `Top 10 - ${selectedTrack}`}
-        emptyMessage={publicText.scoreboard.emptyTopLaps}
-        showSetupIcon
-      />
-
-      <CircuitRecordCelebration
-        open={Boolean(celebrationRecord)}
-        record={celebrationRecord}
-        title={
-          celebrationRecord
-            ? `Nieuwe snelste tijd op ${celebrationRecord.trackName}!`
-            : "Nieuwe snelste tijd op het circuit!"
-        }
-        onClose={() => setCelebrationRecord(null)}
-      />
+      <CircuitRecordCelebration record={celebrationRecord} onClose={() => setCelebrationRecord(null)} />
     </>
   );
 }

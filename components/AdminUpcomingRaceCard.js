@@ -36,23 +36,30 @@ export function AdminUpcomingRaceCard() {
                 ? adminText.page.upcomingRaceThisWeekLabel
                 : adminText.page.upcomingRaceNextLabel}
             </p>
-            <h3 className="admin-race-title">{race.circuitName}</h3>
+            <h3 className="admin-race-title">
+              {circuitFlag ? <img className="race-title-flag" src={circuitFlag} alt="" aria-hidden="true" /> : null}
+              {race.circuitName}
+            </h3>
             <p className="admin-race-subtitle">
               {adminText.page.upcomingRaceRoundLabel.replace("{round}", String(race.round))}
               {" · "}
-              {adminText.page.upcomingRaceYearLabel.replace("{year}", race.year)}
+              {race.dateLabel}
             </p>
           </div>
         </div>
 
-        <div className="admin-race-details">
-          <p className="admin-race-date">{race.dateLabel}</p>
-          <p className="admin-race-note">
-            {race.isThisWeek
-              ? adminText.page.upcomingRaceNoteThisWeek
-              : adminText.page.upcomingRaceNoteNext}
-          </p>
-        </div>
+        <ol className="race-sessions">
+          {race.sessions.map((session) => (
+            <li key={session.type} className={`race-session${session.type === "race" ? " is-race" : ""}`}>
+              <span className="race-session-name">{adminText.raceSessions[session.type]}</span>
+              <time className="race-session-time" dateTime={session.startsAt}>
+                {session.time}
+              </time>
+              <span className="race-session-day">{session.day}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="race-sessions-note">{adminText.page.upcomingRaceTimeNote}</p>
       </div>
     </section>
   );

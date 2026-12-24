@@ -24,10 +24,8 @@ export default async function InvoerschermPage() {
 
   return (
     <AdminShell
-      eyebrow={adminText.inputShell.eyebrow}
       title={adminText.inputShell.title}
-      intro={adminText.inputShell.intro}
-      showAdminLink
+      active="input"
       showLogout={false}
     >
       <div className="admin-grid">
@@ -47,14 +45,7 @@ export default async function InvoerschermPage() {
           <AdminUpcomingRaceCard />
         </div>
 
-        <section className="panel">
-          <div className="panel-header">
-            <h2>{adminText.page.recentTimesTitle}</h2>
-          </div>
-          <div className="panel-body mini-list">
-            <AdminTrackRecentList entries={recentLapTimes} />
-          </div>
-        </section>
+        <AdminTrackRecentList entries={recentLapTimes} />
       </div>
     </AdminShell>
   );

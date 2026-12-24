@@ -75,8 +75,10 @@ De app draait lokaal op de laptop bij de sims en heeft drie onderdelen:
 
 - `components/PublicTrackScoreboard.js`
   Hoofdweergave van het publieke scoreboard
-- `components/ScoreboardTable.js`
-  Tabel met de top 10
+- `components/AppHeader.js`
+  Kop met het hoofdmenu voor alle pagina's
+- `components/CircuitStrip.js`
+  Circuitkeuze boven het scoreboard
 - `components/AdminShell.js`
   Bovenste admin-layout met header en logout
 - `components/AdminDatabaseManager.js`
@@ -106,6 +108,8 @@ De app draait lokaal op de laptop bij de sims en heeft drie onderdelen:
   Teksten voor de publieke UI
 - `lib/time.js`
   Omzetten en weergeven van tijden, en de toegestane rondetijd (30 seconden tot en met 3 minuten)
+- `lib/circuit-facts.js`
+  Land, eerste GP, lengte en snelste raceronde per circuit
 - `lib/f1-calendar.js`
   Racekalender 2027
 - `lib/deployment-status.js`

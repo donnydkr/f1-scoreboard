@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { AdminClearDatabaseForm } from "@/components/AdminClearDatabaseForm";
+import { AdminCsvImportForm } from "@/components/AdminCsvImportForm";
 import { AdminShell } from "@/components/AdminShell";
 import { getDeploymentStatus } from "@/lib/deployment-status";
 import { getAllLapTimes } from "@/db/queries/lap-times";
@@ -54,122 +56,98 @@ export default async function AdminPage() {
   deploymentStatus = await getDeploymentStatus();
 
   const stats = buildAdminStats(lapTimes);
-  const deploymentStateClassName =
-    deploymentStatus.state === "update_available"
-      ? "admin-deploy-status admin-deploy-status-update"
-      : deploymentStatus.state === "up_to_date"
-        ? "admin-deploy-status admin-deploy-status-ok"
-        : "admin-deploy-status";
+  const summary = [
+    [adminText.adminPage.totalRecordsLabel, stats.totalRecords],
+    [adminText.adminPage.totalDriversLabel, stats.totalDrivers],
+    [adminText.adminPage.totalTracksLabel, stats.totalTracks],
+    [adminText.adminPage.lastUpdateLabel, stats.latestEntry ? formatDate(stats.latestEntry.created_at) : "-"]
+  ];
+  const versionRows = [
+    [adminText.adminPage.updateBranchLabel, deploymentStatus.branch],
+    [adminText.adminPage.updateCurrentCommitLabel, deploymentStatus.currentCommit],
+    [adminText.adminPage.updateLatestCommitLabel, deploymentStatus.latestCommit],
+    [adminText.adminPage.updateLatestMessageLabel, deploymentStatus.latestMessage],
+    [adminText.adminPage.updateBuiltAtLabel, deploymentStatus.builtAt && formatDateTime(deploymentStatus.builtAt)]
+  ].filter(([, value]) => value);
 
   return (
-    <AdminShell
-      eyebrow={adminText.shell.eyebrow}
-      title={adminText.shell.title}
-      variant="admin"
-    >
+    <AdminShell title={adminText.shell.title}>
       <div className="admin-page-stack">
-        <section className="stats-grid admin-stats-grid">
-          <article className="stat-card admin-stat-card">
-            <p className="stat-label">{adminText.adminPage.totalRecordsLabel}</p>
-            <p className="stat-value">{stats.totalRecords}</p>
-          </article>
-          <article className="stat-card admin-stat-card">
-            <p className="stat-label">{adminText.adminPage.totalDriversLabel}</p>
-            <p className="stat-value">{stats.totalDrivers}</p>
-          </article>
-          <article className="stat-card admin-stat-card">
-            <p className="stat-label">{adminText.adminPage.totalTracksLabel}</p>
-            <p className="stat-value">{stats.totalTracks}</p>
-          </article>
-          <article className="stat-card admin-stat-card">
-            <p className="stat-label">{adminText.adminPage.lastUpdateLabel}</p>
-            <p className="stat-value stat-value-small">
-              {stats.latestEntry ? formatDate(stats.latestEntry.created_at) : "-"}
-            </p>
-          </article>
+        <section className="stats-grid">
+          {summary.map(([label, value]) => (
+            <article key={label} className="stat-card">
+              <p className="stat-label">{label}</p>
+              <p className="stat-value">{value}</p>
+            </article>
+          ))}
         </section>
 
-        <section className="panel admin-panel">
-          <div className="panel-header admin-panel-header">
-            <h2>{adminText.adminPage.updateTitle}</h2>
-          </div>
-          <div className="panel-body admin-panel-body">
-            <div className="admin-summary-card">
-              <div className="admin-summary-grid">
-                <article className="mini-item">
-                  <div className="mini-item-row">
-                    <strong className={deploymentStateClassName}>
-                      {adminText.adminPage[`updateState_${deploymentStatus.state}`] || adminText.adminPage.updateState_unavailable}
-                    </strong>
-                    <span className="subtle">{adminText.adminPage.updateStatusLabel}</span>
-                  </div>
-                </article>
-                <article className="mini-item">
-                  <div className="mini-item-row">
-                    <strong>{deploymentStatus.branch || "-"}</strong>
-                    <span className="subtle">{adminText.adminPage.updateBranchLabel}</span>
-                  </div>
-                </article>
-                <article className="mini-item">
-                  <div className="mini-item-row">
-                    <strong>{deploymentStatus.currentCommit || "-"}</strong>
-                    <span className="subtle">{adminText.adminPage.updateCurrentCommitLabel}</span>
-                  </div>
-                </article>
-                <article className="mini-item">
-                  <div className="mini-item-row">
-                    <strong>{deploymentStatus.latestCommit || "-"}</strong>
-                    <span className="subtle">{adminText.adminPage.updateLatestCommitLabel}</span>
-                  </div>
-                </article>
-              </div>
-              <div className="admin-deploy-meta">
-                <p className="subtle">
-                  {adminText.adminPage.updateBuiltAtLabel}: {formatDateTime(deploymentStatus.builtAt)}
-                </p>
-                <p className="subtle">
-                  {deploymentStatus.state === "update_available"
-                    ? adminText.adminPage.updateAvailableHint
-                    : deploymentStatus.state === "up_to_date"
-                      ? adminText.adminPage.updateCurrentHint
-                      : adminText.adminPage.updateUnavailableHint}
-                </p>
-                {deploymentStatus.latestMessage ? (
-                  <p className="subtle">
-                    {adminText.adminPage.updateLatestMessageLabel}: {deploymentStatus.latestMessage}
-                  </p>
-                ) : null}
-              </div>
+        <div className="admin-tools">
+          <section className="panel">
+            <div className="panel-header">
+              <h2>{adminText.records.title}</h2>
             </div>
-          </div>
-        </section>
+            <div className="panel-body admin-tool-body">
+              <p className="subtle">{adminText.records.intro}</p>
+              <div className="admin-tool-buttons">
+                <Link href="/admin/records" className="primary-button">
+                  {adminText.adminPage.recordsOpenButton}
+                </Link>
+                <a href="/api/admin/export" className="ghost-button" download>
+                  {adminText.database.exportNow}
+                </a>
+              </div>
+              <p className="subtle">{adminText.database.exportHint}</p>
+            </div>
+          </section>
 
-        <section className="panel admin-panel">
-          <div className="panel-header admin-panel-header">
-            <h2>{adminText.adminPage.databaseTitle}</h2>
-          </div>
-          <div className="panel-body admin-panel-body">
-            <div className="admin-summary-card">
-              <div className="admin-summary-grid">
-                <article className="mini-item">
-                  <div className="mini-item-row">
-                    <strong>{stats.totalRecords}</strong>
-                    <span className="subtle">{adminText.adminPage.recordsLabel}</span>
-                  </div>
-                </article>
-                <article className="mini-item">
-                  <div className="mini-item-row">
-                    <strong>{stats.totalDrivers}</strong>
-                    <span className="subtle">{adminText.adminPage.driversLabel}</span>
-                  </div>
-                </article>
-              </div>
-              <Link href="/admin/records" className="ghost-button">
-                {adminText.adminPage.recordsOpenButton}
-              </Link>
+          <section className="panel">
+            <div className="panel-header">
+              <h2>{adminText.import.title}</h2>
             </div>
-          </div>
-        </section>
+            <div className="panel-body admin-tool-body">
+              <p className="subtle">{adminText.import.intro}</p>
+              <AdminCsvImportForm />
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-header">
+              <h2>{adminText.adminPage.updateTitle}</h2>
+            </div>
+            <div className="panel-body admin-tool-body">
+              <p className={`version-state version-state-${deploymentStatus.state}`}>
+                {adminText.adminPage[`updateState_${deploymentStatus.state}`] || adminText.adminPage.updateState_unavailable}
+              </p>
+              <p className="subtle">
+                {adminText.adminPage[`updateHint_${deploymentStatus.state}`] || adminText.adminPage.updateHint_unavailable}
+              </p>
+              {versionRows.length > 0 ? (
+                <dl className="version-list">
+                  {versionRows.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+              <p className="subtle">
+                {adminText.notes.title} {adminText.notes.body}
+              </p>
+            </div>
+          </section>
+
+          <section className="panel danger-panel">
+            <div className="panel-header">
+              <h2>{adminText.clearDatabase.title}</h2>
+            </div>
+            <div className="panel-body admin-tool-body">
+              <p className="subtle">{adminText.clearDatabase.intro}</p>
+              <AdminClearDatabaseForm />
+            </div>
+          </section>
+        </div>
       </div>
     </AdminShell>
   );

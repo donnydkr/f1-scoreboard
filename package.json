@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0 --port 3000",
+    "preview": "node scripts/preview.mjs",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0 --port 3000"
   },

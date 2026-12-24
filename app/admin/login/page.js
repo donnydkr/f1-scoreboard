@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminLoginForm } from "@/components/AdminLoginForm";
 import { adminText } from "@/lib/admin-text";
@@ -17,6 +18,9 @@ export default async function AdminLoginPage({ searchParams }) {
   return (
     <main className="login-shell">
       <section className="login-card">
+        <Link href="/public" aria-label={adminText.nav.scoreboard}>
+          <img className="app-header-logo" src="/F1_logo.png" alt="" />
+        </Link>
         <h1>{adminText.auth.loginTitle}</h1>
         <p className="subtle">{adminText.auth.loginIntro}</p>
         {params?.logged_out === "1" ? <p className="form-success">{adminText.auth.loggedOutMessage}</p> : null}

@@ -143,7 +143,7 @@ Zorg dat je op `main` staat:
 git checkout main
 ```
 
-Maak eerst een back-up: open `/admin/records` en kies **Exporteer CSV**.
+Maak eerst een back-up: open `/admin` en kies **Exporteer CSV**.
 
 Haal daarna de nieuwste code op:
 

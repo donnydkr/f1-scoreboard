@@ -54,7 +54,7 @@ export function AdminClearDatabaseForm() {
   }
 
   return (
-    <form className="admin-import-form" onSubmit={handleSubmit}>
+    <form className="admin-form" onSubmit={handleSubmit}>
       <label className="field">
         <span>{adminText.clearDatabase.confirmationLabel.replace("{word}", CLEAR_DATABASE_CONFIRMATION)}</span>
         <input
@@ -68,7 +68,7 @@ export function AdminClearDatabaseForm() {
       {error ? <p className="form-error">{error}</p> : null}
       {feedback ? <p className="form-success">{feedback}</p> : null}
 
-      <button className="danger-button admin-import-submit" type="submit" disabled={!isConfirmed || isBusy}>
+      <button className="danger-button" type="submit" disabled={!isConfirmed || isBusy}>
         {isBusy ? adminText.clearDatabase.clearing : adminText.clearDatabase.submit}
       </button>
     </form>

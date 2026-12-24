@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { Fragment, useDeferredValue, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AdminClearDatabaseForm } from "@/components/AdminClearDatabaseForm";
-import { AdminCsvImportForm } from "@/components/AdminCsvImportForm";
+import { ConditionSlider } from "@/components/ConditionSlider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DriverName } from "@/components/DriverName";
+import { Icon } from "@/components/Icons";
 import { RainIndicator } from "@/components/RainIndicator";
+import { SetupIndicator } from "@/components/SetupIndicator";
 import { adminText } from "@/lib/admin-text";
-import { circuitNames } from "@/lib/circuit-assets";
+import { circuitNames, getCircuitAsset, getCircuitFlagAsset } from "@/lib/circuit-assets";
+import { getFastestIds } from "@/lib/fastest";
 import { formatDate, formatLapTime } from "@/lib/time";
 
 const setupOptions = [
@@ -22,6 +23,13 @@ const setupOptions = [
 ];
 
 const seatOptions = ["Stoel 1", "Stoel 2"];
+
+const PAGE_SIZE = 25;
+
+// Houdt een oude waarde kiesbaar die niet meer in de vaste lijst staat.
+function withCurrentValue(options, value) {
+  return !value || options.includes(value) ? options : [value, ...options];
+}
 
 async function readJsonSafely(response) {
   const contentType = response.headers.get("content-type") || "";
@@ -75,9 +83,9 @@ export function AdminDatabaseManager({ entries }) {
   const [feedback, setFeedback] = useState("");
   const [pendingId, setPendingId] = useState(null);
   const [entryToDelete, setEntryToDelete] = useState(null);
-  const [pendingAction, setPendingAction] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editValues, setEditValues] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isPending, startTransition] = useTransition();
   const deferredSearch = useDeferredValue(search);
 
@@ -85,6 +93,8 @@ export function AdminDatabaseManager({ entries }) {
     return [...new Set(entries.map((entry) => entry.track_name).filter(Boolean))]
       .sort((left, right) => left.localeCompare(right, "nl-NL"));
   }, [entries]);
+
+  const fastestIds = useMemo(() => getFastestIds(entries), [entries]);
 
   const filteredEntries = useMemo(() => {
     const query = deferredSearch.trim().toLowerCase();
@@ -107,7 +117,6 @@ export function AdminDatabaseManager({ entries }) {
     setError("");
     setFeedback("");
     setPendingId(id);
-    setPendingAction("delete");
 
     const response = await fetch(`/api/lap-times/${id}`, {
       method: "DELETE"
@@ -117,13 +126,11 @@ export function AdminDatabaseManager({ entries }) {
 
     if (!response.ok) {
       setPendingId(null);
-      setPendingAction("");
       setError(payload?.error || adminText.database.deleteError);
       return;
     }
 
     setPendingId(null);
-    setPendingAction("");
     setFeedback(adminText.database.deleteSuccess);
     startTransition(() => {
       router.refresh();
@@ -144,10 +151,10 @@ export function AdminDatabaseManager({ entries }) {
   }
 
   function updateEditValue(event) {
-    const { name, value, type, checked } = event.target;
+    const { name, value } = event.target;
     setEditValues((current) => ({
       ...current,
-      [name]: type === "checkbox" ? checked : value
+      [name]: value
     }));
   }
 
@@ -159,7 +166,6 @@ export function AdminDatabaseManager({ entries }) {
     setError("");
     setFeedback("");
     setPendingId(entry.id);
-    setPendingAction("save");
 
     const response = await fetch(`/api/lap-times/${entry.id}`, {
       method: "PATCH",
@@ -173,13 +179,11 @@ export function AdminDatabaseManager({ entries }) {
 
     if (!response.ok) {
       setPendingId(null);
-      setPendingAction("");
       setError(payload?.error || adminText.api.lapTimeUpdateServerError);
       return;
     }
 
     setPendingId(null);
-    setPendingAction("");
     setEditingId(null);
     setEditValues(null);
     setFeedback(adminText.database.updateSuccess);
@@ -197,14 +201,23 @@ export function AdminDatabaseManager({ entries }) {
           <input
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setVisibleCount(PAGE_SIZE);
+            }}
             placeholder={adminText.database.searchPlaceholder}
           />
         </label>
 
         <label className="field">
           <span>{adminText.database.trackFilterLabel}</span>
-          <select value={trackFilter} onChange={(event) => setTrackFilter(event.target.value)}>
+          <select
+            value={trackFilter}
+            onChange={(event) => {
+              setTrackFilter(event.target.value);
+              setVisibleCount(PAGE_SIZE);
+            }}
+          >
             <option value="all">{adminText.database.allTracks}</option>
             {tracks.map((track) => (
               <option key={track} value={track}>
@@ -215,227 +228,162 @@ export function AdminDatabaseManager({ entries }) {
         </label>
       </div>
 
-      <div className="admin-database-actions">
-        <Link href="/invoerscherm" className="ghost-button">
-          {adminText.database.openInputPage}
-        </Link>
-        <a href="/api/admin/export" className="ghost-button" download>
-          {adminText.database.exportNow}
-        </a>
-      </div>
-
-      <div className="admin-utility-grid">
-        <section className="admin-import-card">
-          <div className="admin-import-card-header">
-            <h3>{adminText.import.title}</h3>
-            <p className="subtle">{adminText.import.intro}</p>
-          </div>
-          <AdminCsvImportForm />
-        </section>
-
-        <section className="admin-import-card">
-          <div className="admin-import-card-header">
-            <h3>{adminText.clearDatabase.title}</h3>
-            <p className="subtle">{adminText.clearDatabase.intro}</p>
-          </div>
-          <AdminClearDatabaseForm />
-        </section>
-
-        <section className="admin-notes-card">
-          <div className="admin-import-card-header">
-            <h3>{adminText.notes.title}</h3>
-          </div>
-          <p className="subtle admin-notes-body">{adminText.notes.body}</p>
-        </section>
-      </div>
-
       {error ? <p className="form-error">{error}</p> : null}
       {feedback ? <p className="form-success">{feedback}</p> : null}
 
-      <p className="subtle admin-database-count">
+      <p className="subtle record-count">
         {adminText.database.resultsLabel.replace("{count}", String(filteredEntries.length))}
       </p>
 
       {filteredEntries.length === 0 ? (
         <p className="empty-state">{adminText.database.emptyMessage}</p>
       ) : (
-        <div className="admin-record-table-wrap">
-          <table className="admin-record-table">
-            <thead>
-              <tr>
-                <th>{adminText.database.idLabel}</th>
-                <th>{adminText.database.lapTimeLabel}</th>
-                <th>{adminText.database.driverLabel}</th>
-                <th>{adminText.database.trackLabel}</th>
-                <th>{adminText.database.setupLabel}</th>
-                <th>{adminText.database.seatLabel}</th>
-                <th>{adminText.database.sessionDateLabel}</th>
-                <th>{adminText.database.createdAtLabel}</th>
-                <th>{adminText.database.actionsLabel}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredEntries.map((entry) => {
-                const deletingThisEntry = pendingId === entry.id && pendingAction === "delete";
-                const savingThisEntry = pendingId === entry.id && pendingAction === "save";
-                const isEditing = editingId === entry.id;
-                const trackOptions = circuitNames.includes(entry.track_name)
-                  ? circuitNames
-                  : [entry.track_name, ...circuitNames].filter(Boolean);
-                const recordSetupOptions = setupOptions.includes(entry.setup)
-                  ? setupOptions
-                  : [entry.setup, ...setupOptions].filter(Boolean);
-                const recordSeatOptions = seatOptions.includes(entry.seat)
-                  ? seatOptions
-                  : [entry.seat, ...seatOptions].filter(Boolean);
+        <div className="record-list">
+          {filteredEntries.slice(0, visibleCount).map((entry) => {
+            const isEditing = editingId === entry.id;
+            const isBusy = pendingId === entry.id || isPending;
+            const isFastest = fastestIds.has(entry.id);
+            const circuitSrc = getCircuitAsset(entry.track_name);
+            const flagSrc = getCircuitFlagAsset(entry.track_name);
+            const recordName = `${formatLapTime(entry.lap_time_ms)} ${entry.driver_name}`;
 
-                return (
-                  <Fragment key={entry.id}>
-                    <tr>
-                      <td className="admin-record-id-cell">#{entry.id}</td>
-                      <td>
-                        <strong className="lap-value-content admin-record-lap">
-                          <span>{formatLapTime(entry.lap_time_ms)}</span>
-                          <RainIndicator isWet={entry.is_wet} />
-                        </strong>
-                      </td>
-                      <td className="admin-record-driver-cell">
-                        <DriverName name={entry.driver_name} showCode />
-                      </td>
-                      <td>{entry.track_name || "-"}</td>
-                      <td>{entry.setup || "-"}</td>
-                      <td>{entry.seat || "-"}</td>
-                      <td>{formatDate(entry.session_date)}</td>
-                      <td>{formatDate(entry.created_at)}</td>
-                      <td className="admin-record-actions-cell">
-                        <button
-                          className="ghost-button compact-button admin-record-edit-button"
-                          type="button"
-                          onClick={() => (isEditing ? cancelEdit() : openEdit(entry))}
-                          disabled={deletingThisEntry || savingThisEntry || isPending}
-                        >
-                          {isEditing ? adminText.database.cancelEdit : adminText.database.editDriver}
-                        </button>
-                        <button
-                          className="danger-button admin-record-delete-button"
-                          type="button"
-                          onClick={() => setEntryToDelete(entry)}
-                          disabled={deletingThisEntry || savingThisEntry || isPending}
-                        >
-                          {deletingThisEntry ? adminText.database.deleting : adminText.database.delete}
-                        </button>
-                      </td>
-                    </tr>
-                    {isEditing ? (
-                      <tr className="admin-record-edit-row">
-                        <td colSpan={9}>
-                          <div className="admin-record-edit-form">
-                            <label className="field admin-record-edit-field">
-                              <span>{adminText.database.driverLabel}</span>
-                              <input
-                                name="driverName"
-                                value={editValues?.driverName || ""}
-                                onChange={updateEditValue}
-                              />
-                            </label>
-                            <label className="field admin-record-edit-field">
-                              <span>{adminText.database.trackLabel}</span>
-                              <select
-                                name="trackName"
-                                value={editValues?.trackName || ""}
-                                onChange={updateEditValue}
-                              >
-                                {trackOptions.map((track) => (
-                                  <option key={track} value={track}>
-                                    {track}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <label className="field admin-record-edit-field">
-                              <span>{adminText.database.lapTimeLabel}</span>
-                              <input
-                                name="lapTime"
-                                value={editValues?.lapTime || ""}
-                                onChange={updateEditValue}
-                                placeholder={adminText.lapForm.lapTimePlaceholder}
-                              />
-                            </label>
-                            <label className="field admin-record-edit-field">
-                              <span>{adminText.database.setupLabel}</span>
-                              <select
-                                name="setup"
-                                value={editValues?.setup || "Balanced"}
-                                onChange={updateEditValue}
-                              >
-                                {recordSetupOptions.map((setup) => (
-                                  <option key={setup} value={setup}>
-                                    {setup}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <label className="field admin-record-edit-field">
-                              <span>{adminText.database.seatLabel}</span>
-                              <select
-                                name="seat"
-                                value={editValues?.seat || "Stoel 1"}
-                                onChange={updateEditValue}
-                              >
-                                {recordSeatOptions.map((seat) => (
-                                  <option key={seat} value={seat}>
-                                    {seat}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <label className="field admin-record-edit-field">
-                              <span>{adminText.database.sessionDateLabel}</span>
-                              <input
-                                type="date"
-                                name="sessionDate"
-                                value={editValues?.sessionDate || ""}
-                                onChange={updateEditValue}
-                              />
-                            </label>
-                            <label className="admin-record-edit-toggle">
-                              <input
-                                type="checkbox"
-                                name="isWet"
-                                checked={Boolean(editValues?.isWet)}
-                                onChange={updateEditValue}
-                              />
-                              <span>Wet</span>
-                            </label>
-                            <div className="admin-record-edit-actions">
-                              <button
-                                className="primary-button compact-button"
-                                type="button"
-                                onClick={() => handleUpdateRecord(entry)}
-                                disabled={savingThisEntry || deletingThisEntry || isPending}
-                              >
-                                {savingThisEntry ? adminText.database.saving : adminText.database.saveDriver}
-                              </button>
-                              <button
-                                className="ghost-button compact-button"
-                                type="button"
-                                onClick={cancelEdit}
-                                disabled={savingThisEntry}
-                              >
-                                {adminText.database.cancelEdit}
-                              </button>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
+            return (
+              <Fragment key={entry.id}>
+                <article className={`recent-row record-row${isEditing ? " is-editing" : ""}`}>
+                  {circuitSrc ? <img className="recent-circuit" src={circuitSrc} alt="" aria-hidden="true" /> : <span />}
+                  <div className="recent-info">
+                    <DriverName name={entry.driver_name} />
+                    <span className="recent-meta">
+                      {flagSrc ? <img className="recent-flag" src={flagSrc} alt="" aria-hidden="true" /> : null}
+                      {entry.track_name} · <span className="recent-date">{formatDate(entry.session_date)}</span>
+                    </span>
+                  </div>
+                  <span className="record-detail">
+                    <SetupIndicator setup={entry.setup} />
+                    {entry.setup || "-"}
+                  </span>
+                  <span className="record-detail">{entry.seat || "-"}</span>
+                  <span className={`recent-time${isFastest ? " is-fastest" : ""}`}>
+                    {isFastest ? (
+                      <span className="recent-fastest-label">{adminText.recentTimesList.fastest}</span>
                     ) : null}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+                    <RainIndicator isWet={entry.is_wet} />
+                    {formatLapTime(entry.lap_time_ms)}
+                  </span>
+                  <span className="record-actions">
+                    <button
+                      className="recent-delete record-edit"
+                      type="button"
+                      aria-label={`${adminText.database.edit} ${recordName}`}
+                      aria-expanded={isEditing}
+                      title={adminText.database.edit}
+                      onClick={() => (isEditing ? cancelEdit() : openEdit(entry))}
+                      disabled={isBusy}
+                    >
+                      <Icon name="pencil" />
+                    </button>
+                    <button
+                      className="recent-delete"
+                      type="button"
+                      aria-label={`${adminText.database.delete} ${recordName}`}
+                      title={adminText.database.delete}
+                      onClick={() => setEntryToDelete(entry)}
+                      disabled={isBusy}
+                    >
+                      <Icon name="trash" />
+                    </button>
+                  </span>
+                </article>
+
+                {isEditing ? (
+                  <form
+                    className="record-edit-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      handleUpdateRecord(entry);
+                    }}
+                  >
+                    <label className="field">
+                      <span>{adminText.database.driverLabel}</span>
+                      <input name="driverName" value={editValues.driverName} onChange={updateEditValue} />
+                    </label>
+                    <label className="field">
+                      <span>{adminText.database.trackLabel}</span>
+                      <select name="trackName" value={editValues.trackName} onChange={updateEditValue}>
+                        {withCurrentValue(circuitNames, entry.track_name).map((track) => (
+                          <option key={track} value={track}>
+                            {track}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field">
+                      <span>{adminText.database.lapTimeLabel}</span>
+                      <input
+                        name="lapTime"
+                        value={editValues.lapTime}
+                        onChange={updateEditValue}
+                        placeholder={adminText.lapForm.lapTimePlaceholder}
+                      />
+                    </label>
+                    <label className="field">
+                      <span>{adminText.database.sessionDateLabel}</span>
+                      <input type="date" name="sessionDate" value={editValues.sessionDate} onChange={updateEditValue} />
+                    </label>
+                    <div className="field">
+                      <span id="edit-condition-label">{adminText.lapForm.conditionLabel}</span>
+                      <ConditionSlider
+                        labelledBy="edit-condition-label"
+                        isWet={editValues.isWet}
+                        onChange={(isWet) => setEditValues((current) => ({ ...current, isWet }))}
+                      />
+                    </div>
+                    <label className="field">
+                      <span>{adminText.database.seatLabel}</span>
+                      <select name="seat" value={editValues.seat} onChange={updateEditValue}>
+                        {withCurrentValue(seatOptions, entry.seat).map((seat) => (
+                          <option key={seat} value={seat}>
+                            {seat}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field">
+                      <span>{adminText.database.setupLabel}</span>
+                      <select name="setup" value={editValues.setup} onChange={updateEditValue}>
+                        {withCurrentValue(setupOptions, entry.setup).map((setup) => (
+                          <option key={setup} value={setup}>
+                            {setup}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="record-edit-actions">
+                      <button className="primary-button" type="submit" disabled={isBusy}>
+                        {isBusy ? adminText.database.saving : adminText.database.save}
+                      </button>
+                      <button className="ghost-button" type="button" onClick={cancelEdit} disabled={isBusy}>
+                        {adminText.database.cancelEdit}
+                      </button>
+                    </div>
+                  </form>
+                ) : null}
+              </Fragment>
+            );
+          })}
         </div>
       )}
+
+      {filteredEntries.length > visibleCount ? (
+        <button
+          className="ghost-button record-more"
+          type="button"
+          onClick={() => setVisibleCount((current) => current + PAGE_SIZE)}
+        >
+          {adminText.database.showMore.replace("{count}", String(filteredEntries.length - visibleCount))}
+        </button>
+      ) : null}
+
       {entryToDelete ? (
         <ConfirmDialog
           title={adminText.database.confirmDelete}

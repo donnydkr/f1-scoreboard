@@ -15,7 +15,7 @@ Raak meestal deze plekken:
 - `app/api/admin/import/route.js` en `app/api/admin/export/route.js`
 - `db/queries/lap-times.js`
 - `db/migrations/`
-- eventueel `components/ScoreboardTable.js`
+- eventueel `components/PublicTrackScoreboard.js`
 - eventueel `components/RecentLapTimesList.js`
 
 Controleer altijd:
@@ -45,7 +45,7 @@ Raak meestal deze plekken:
 
 - `components/PublicTrackScoreboard.js`
 - `components/AdminTrackRecentList.js`
-- `components/ScoreboardTable.js`
+- `components/CircuitStrip.js`
 - `app/globals.css`
 - `lib/circuit-assets.js`
 
@@ -60,9 +60,17 @@ Raak meestal deze plekken:
 
 Een circuit verschijnt in de keuzelijst zodra het in `lib/circuit-assets.js` staat. Verwijder geen circuits waar al tijden op staan.
 
+### Ontwerp bekijken tijdens het aanpassen
+
+Start in VS Code de taak **F1 preview**, of voer `npm run preview` uit. De preview staat op http://localhost:3001, ververst vanzelf en gebruikt een eigen database met een kopie van de lokale tijden. De echte app en haar database veranderen niet. Voer geen `npm run build` uit terwijl de preview draait.
+
+### Circuitfeiten bijwerken
+
+Land, eerste GP, lengte en snelste raceronde staan in `lib/circuit-facts.js`.
+
 ### Racekalender bijwerken
 
-Vervang de lijst in `lib/f1-calendar.js` door het nieuwe seizoen. `trackName` moet exact overeenkomen met een naam in `lib/circuit-assets.js`, anders ontbreekt de afbeelding.
+Vervang de lijst in `lib/f1-calendar.js` door het nieuwe seizoen. `trackName` moet exact overeenkomen met een naam in `lib/circuit-assets.js`, anders ontbreekt de afbeelding. Zet bij `sessions` de starttijden in UTC; de app rekent ze om naar Nederlandse tijd.
 
 ### Toegestane rondetijd aanpassen
 

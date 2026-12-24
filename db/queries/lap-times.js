@@ -177,7 +177,11 @@ export async function createLapTime(input) {
       action: existingBest ? "replaced" : "created",
       data: insertResult.rows[0],
       previousBest: existingBest,
-      isCircuitRecord
+      isCircuitRecord,
+      previousRecord: trackBestBefore && {
+        driverName: trackBestBefore.driver_name,
+        lapTimeMs: trackBestBefore.lap_time_ms
+      }
     };
   } catch (error) {
     await client.query("rollback");

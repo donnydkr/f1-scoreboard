@@ -4,8 +4,10 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DriverName } from "@/components/DriverName";
+import { Icon } from "@/components/Icons";
 import { RainIndicator } from "@/components/RainIndicator";
 import { adminText } from "@/lib/admin-text";
+import { getCircuitAsset, getCircuitFlagAsset } from "@/lib/circuit-assets";
 import { formatDate, formatLapTime } from "@/lib/time";
 
 async function readJsonSafely(response) {
@@ -23,7 +25,7 @@ async function readJsonSafely(response) {
   }
 }
 
-export function RecentLapTimesList({ entries, emptyMessage = adminText.recentTimesList.emptyMessage }) {
+export function RecentLapTimesList({ entries, fastestIds }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -56,41 +58,49 @@ export function RecentLapTimesList({ entries, emptyMessage = adminText.recentTim
   }
 
   if (entries.length === 0) {
-    return <p className="empty-state">{emptyMessage}</p>;
+    return <p className="empty-state">{adminText.recentTimesList.emptyMessage}</p>;
   }
 
   return (
     <>
       {error ? <p className="form-error">{error}</p> : null}
       {feedback ? <p className="form-success">{feedback}</p> : null}
-      {entries.map((entry) => {
-        const deletingThisEntry = pendingId === entry.id;
+      <div className="recent-rows">
+        {entries.map((entry) => {
+          const deletingThisEntry = pendingId === entry.id;
+          const isFastest = fastestIds.has(entry.id);
+          const circuitSrc = getCircuitAsset(entry.track_name);
+          const flagSrc = getCircuitFlagAsset(entry.track_name);
 
-        return (
-          <article key={entry.id} className="mini-item">
-            <div className="mini-item-row">
-              <strong className="lap-value-content">
-                <span>{formatLapTime(entry.lap_time_ms)}</span>
+          return (
+            <article key={entry.id} className="recent-row">
+              {circuitSrc ? <img className="recent-circuit" src={circuitSrc} alt="" aria-hidden="true" /> : <span />}
+              <div className="recent-info">
+                <DriverName name={entry.driver_name} />
+                <span className="recent-meta">
+                  {flagSrc ? <img className="recent-flag" src={flagSrc} alt="" aria-hidden="true" /> : null}
+                  {entry.track_name} · <span className="recent-date">{formatDate(entry.session_date)}</span>
+                </span>
+              </div>
+              <span className={`recent-time${isFastest ? " is-fastest" : ""}`}>
+                {isFastest ? <span className="recent-fastest-label">{adminText.recentTimesList.fastest}</span> : null}
                 <RainIndicator isWet={entry.is_wet} />
-              </strong>
+                {formatLapTime(entry.lap_time_ms)}
+              </span>
               <button
-                className="danger-button"
+                className="recent-delete"
                 type="button"
+                aria-label={`${adminText.recentTimesList.delete} ${formatLapTime(entry.lap_time_ms)} ${entry.driver_name}`}
+                title={adminText.recentTimesList.delete}
                 onClick={() => setEntryToDelete(entry)}
                 disabled={deletingThisEntry || isPending}
               >
-                {deletingThisEntry ? adminText.recentTimesList.deleting : adminText.recentTimesList.delete}
+                <Icon name="trash" />
               </button>
-            </div>
-            <p>
-              <DriverName name={entry.driver_name} showCode /> - {entry.track_name}
-            </p>
-            <p className="subtle">
-              {formatDate(entry.session_date)}
-            </p>
-          </article>
-        );
-      })}
+            </article>
+          );
+        })}
+      </div>
       {entryToDelete ? (
         <ConfirmDialog
           title={adminText.recentTimesList.confirmDelete}

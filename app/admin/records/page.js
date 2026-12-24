@@ -30,27 +30,17 @@ export default async function AdminRecordsPage() {
 
   return (
     <AdminShell
-      eyebrow={adminText.records.eyebrow}
       title={adminText.records.title}
-      intro={adminText.records.intro}
-      variant="admin"
     >
       <div className="admin-page-stack">
-        <div className="admin-database-actions">
-          <Link href="/admin" className="ghost-button">
-            {adminText.records.backToAdmin}
-          </Link>
-          <Link href="/invoerscherm" className="ghost-button">
-            {adminText.database.openInputPage}
-          </Link>
-        </div>
-
-        <section className="panel admin-panel">
-          <div className="panel-header admin-panel-header">
+        <section className="panel">
+          <div className="panel-header recent-header">
             <h2>{adminText.records.panelTitle}</h2>
-            <p className="subtle">{adminText.records.panelIntro}</p>
+            <Link href="/admin" className="ghost-button">
+              {adminText.records.backToAdmin}
+            </Link>
           </div>
-          <div className="panel-body admin-panel-body">
+          <div className="panel-body">
             <AdminDatabaseManager entries={lapTimes} />
           </div>
         </section>

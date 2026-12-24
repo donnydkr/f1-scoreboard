@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CircuitRecordCelebration } from "@/components/CircuitRecordCelebration";
+import { ConditionSlider } from "@/components/ConditionSlider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { RainIndicator } from "@/components/RainIndicator";
+import { Icon } from "@/components/Icons";
 import { SetupIndicator } from "@/components/SetupIndicator";
+import { ToggleSlider } from "@/components/ToggleSlider";
 import { circuitNames, getCircuitFlagAsset } from "@/lib/circuit-assets";
 import { adminText } from "@/lib/admin-text";
 import { parseLapTimeToMs, isLapTimeInAllowedRange } from "@/lib/time";
@@ -28,14 +30,10 @@ const setupOptions = [
   "Maximum Top Speed"
 ];
 
-function PencilIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-    </svg>
-  );
-}
+const seatOptions = [
+  { value: "Stoel 1", label: "Stoel 1" },
+  { value: "Stoel 2", label: "Stoel 2" }
+];
 
 function formatLapTimeInput(rawValue) {
   const digits = String(rawValue || "").replace(/\D/g, "").slice(0, 8);
@@ -87,7 +85,6 @@ export function LapTimeForm({ initialDrivers = [] }) {
   const circuitMenuRef = useRef(null);
   const circuitSearchRef = useRef(null);
   const setupMenuRef = useRef(null);
-  const celebrationTimerRef = useRef(null);
   const [isPending, startTransition] = useTransition();
   const parsedLapTimeMs = parseLapTimeToMs(values.lapTime);
   const lapTimeRangeError =
@@ -142,31 +139,6 @@ export function LapTimeForm({ initialDrivers = [] }) {
     setCircuitSearch("");
   }, [isCircuitMenuOpen]);
 
-  useEffect(() => {
-    if (!celebrationRecord) {
-      if (celebrationTimerRef.current) {
-        window.clearTimeout(celebrationTimerRef.current);
-        celebrationTimerRef.current = null;
-      }
-      return undefined;
-    }
-
-    if (celebrationTimerRef.current) {
-      window.clearTimeout(celebrationTimerRef.current);
-    }
-
-    celebrationTimerRef.current = window.setTimeout(() => {
-      setCelebrationRecord(null);
-      celebrationTimerRef.current = null;
-    }, 6500);
-
-    return () => {
-      if (celebrationTimerRef.current) {
-        window.clearTimeout(celebrationTimerRef.current);
-      }
-    };
-  }, [celebrationRecord]);
-
   async function readJsonSafely(response) {
     const contentType = response.headers.get("content-type") || "";
     const raw = await response.text();
@@ -182,7 +154,6 @@ export function LapTimeForm({ initialDrivers = [] }) {
     }
   }
 
-  const seatOptions = ["Stoel 1", "Stoel 2"];
   const filteredDrivers = drivers.filter((driver) =>
     driver.name.toLowerCase().includes(driverSearch.trim().toLowerCase())
   );
@@ -190,11 +161,11 @@ export function LapTimeForm({ initialDrivers = [] }) {
     track.toLowerCase().includes(circuitSearch.trim().toLowerCase())
   );
 
-  function updateValue(event) {
-    const { name, value, type, checked } = event.target;
+  function updateLapTime(event) {
+    const lapTime = formatLapTimeInput(event.target.value);
     setValues((current) => ({
       ...current,
-      [name]: type === "checkbox" ? checked : name === "lapTime" ? formatLapTimeInput(value) : value
+      lapTime
     }));
   }
 
@@ -230,10 +201,10 @@ export function LapTimeForm({ initialDrivers = [] }) {
     setError("");
   }
 
-  function selectSeat(seat) {
+  function selectOption(name, value) {
     setValues((current) => ({
       ...current,
-      seat
+      [name]: value
     }));
     setFeedback("");
     setError("");
@@ -355,6 +326,11 @@ export function LapTimeForm({ initialDrivers = [] }) {
     setFeedback("");
     setError("");
 
+    if (isCreatingDriver) {
+      setError(adminText.lapForm.finishDriverFirst);
+      return;
+    }
+
     if (!values.driverName) {
       setError(adminText.api.driverRequired);
       return;
@@ -390,13 +366,15 @@ export function LapTimeForm({ initialDrivers = [] }) {
       return;
     }
 
-    setValues({ ...initialState });
+    // Het circuit blijft staan: vaak volgen er meer rondes op hetzelfde circuit.
+    setValues((current) => ({ ...initialState, trackName: current.trackName }));
     if (payload?.isCircuitRecord && payload?.data) {
       setCelebrationRecord({
         trackName: payload.data.track_name,
         driverName: payload.data.driver_name,
         lapTimeMs: payload.data.lap_time_ms,
-        isWet: payload.data.is_wet
+        isWet: payload.data.is_wet,
+        previousRecord: payload.previousRecord
       });
     }
 
@@ -414,258 +392,209 @@ export function LapTimeForm({ initialDrivers = [] }) {
     <form className="admin-form" onSubmit={handleSubmit}>
       <div className="form-grid">
         <div className="field driver-select-field">
-          <span id="driver-select-label">{adminText.lapForm.driverLabel}</span>
-          <div className={`driver-select${isDriverMenuOpen ? " is-open" : ""}`} ref={driverMenuRef}>
+          <div className="field-heading">
+            <span id="driver-select-label">{adminText.lapForm.driverLabel}</span>
             <button
-              className="driver-select-trigger"
+              className="field-link"
+              type="button"
+              onClick={() => {
+                setIsCreatingDriver((current) => !current);
+                setNewDriverName("");
+                setFeedback("");
+                setError("");
+              }}
+            >
+              {isCreatingDriver ? adminText.lapForm.cancelDriver : adminText.lapForm.createDriver}
+            </button>
+          </div>
+          {isCreatingDriver ? (
+            <div className="new-driver-row">
+              <input
+                value={newDriverName}
+                onChange={(event) => setNewDriverName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    handleCreateDriver();
+                  }
+                }}
+                aria-label={adminText.lapForm.newDriverPlaceholder}
+                placeholder={adminText.lapForm.newDriverPlaceholder}
+                autoComplete="off"
+                autoFocus
+              />
+              <button className="ghost-button" type="button" onClick={handleCreateDriver}>
+                {adminText.lapForm.saveDriver}
+              </button>
+            </div>
+          ) : (
+            <div className={`driver-select${isDriverMenuOpen ? " is-open" : ""}`} ref={driverMenuRef}>
+              <button
+                className="driver-select-trigger"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={isDriverMenuOpen}
+                aria-labelledby="driver-select-label"
+                onClick={() => setIsDriverMenuOpen((current) => !current)}
+              >
+                <span className={values.driverName ? "driver-select-value" : "driver-select-placeholder"}>
+                  {values.driverName || adminText.lapForm.driverPlaceholder}
+                </span>
+                <span className="driver-select-chevron" aria-hidden="true" />
+              </button>
+
+              {isDriverMenuOpen ? (
+                <div className="driver-select-menu" role="menu" aria-labelledby="driver-select-label">
+                  {drivers.length === 0 ? (
+                    <div className="driver-select-empty">{adminText.lapForm.emptyDrivers}</div>
+                  ) : (
+                    <>
+                      <label className="driver-select-search">
+                        <span className="sr-only">{adminText.lapForm.driverSearchLabel}</span>
+                        <input
+                          ref={driverSearchRef}
+                          className="driver-select-search-input"
+                          type="search"
+                          value={driverSearch}
+                          onChange={(event) => setDriverSearch(event.target.value)}
+                          placeholder={adminText.lapForm.driverSearchPlaceholder}
+                          autoComplete="off"
+                        />
+                      </label>
+
+                      <div className="driver-select-results" role="group" aria-label={adminText.lapForm.driverLabel}>
+                        {filteredDrivers.length === 0 ? (
+                          <div className="driver-select-empty">{adminText.lapForm.driverSearchEmpty}</div>
+                        ) : (
+                          filteredDrivers.map((driver) => {
+                            const driverId = String(driver.id || driver.name);
+                            const isSelected = driver.name === values.driverName;
+                            const renamingThisDriver = renamingDriverId === String(driver.id);
+
+                            return (
+                              <div
+                                key={driverId}
+                                className={`driver-option-row${isSelected ? " is-selected" : ""}`}
+                                role="none"
+                              >
+                                <button
+                                  className="driver-option-button"
+                                  type="button"
+                                  role="menuitemradio"
+                                  aria-checked={isSelected}
+                                  disabled={Boolean(renamingDriverId)}
+                                  onClick={() => selectDriver(driver.name)}
+                                >
+                                  <span className="driver-option-name">{driver.name}</span>
+                                </button>
+                                <button
+                                  className="driver-option-delete"
+                                  type="button"
+                                  aria-label={adminText.lapForm.renameDriverAria.replace("{name}", driver.name)}
+                                  title={adminText.lapForm.renameDriver}
+                                  disabled={!driver.id || Boolean(renamingDriverId)}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    setRenameValue(driver.name);
+                                    setDriverToRename(driver);
+                                    setIsDriverMenuOpen(false);
+                                  }}
+                                >
+                                  {renamingThisDriver ? <span className="driver-option-spinner" /> : <Icon name="pencil" />}
+                                </button>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+
+        <div className="field circuit-select-field">
+          <div className="field-heading">
+            <span id="circuit-select-label">{adminText.lapForm.circuitLabel}</span>
+          </div>
+          <div
+            className={`circuit-select${isCircuitMenuOpen ? " is-open" : ""}`}
+            ref={circuitMenuRef}
+          >
+            <button
+              className="circuit-select-trigger"
               type="button"
               aria-haspopup="menu"
-              aria-expanded={isDriverMenuOpen}
-              aria-labelledby="driver-select-label"
-              onClick={() => setIsDriverMenuOpen((current) => !current)}
+              aria-expanded={isCircuitMenuOpen}
+              aria-labelledby="circuit-select-label"
+              onClick={() => setIsCircuitMenuOpen((current) => !current)}
             >
-              <span className={values.driverName ? "driver-select-value" : "driver-select-placeholder"}>
-                {values.driverName || adminText.lapForm.driverPlaceholder}
+              <span className={values.trackName ? "circuit-select-value" : "circuit-select-placeholder"}>
+                {values.trackName || adminText.lapForm.circuitPlaceholder}
               </span>
-              <span className="driver-select-chevron" aria-hidden="true" />
+              <span className="circuit-select-chevron" aria-hidden="true" />
             </button>
 
-            {isDriverMenuOpen ? (
-              <div className="driver-select-menu" role="menu" aria-labelledby="driver-select-label">
-                {drivers.length === 0 ? (
-                  <div className="driver-select-empty">{adminText.lapForm.emptyDrivers}</div>
-                ) : (
-                  <>
-                    <label className="driver-select-search">
-                      <span className="sr-only">{adminText.lapForm.driverSearchLabel}</span>
-                      <input
-                        ref={driverSearchRef}
-                        className="driver-select-search-input"
-                        type="search"
-                        value={driverSearch}
-                        onChange={(event) => setDriverSearch(event.target.value)}
-                        placeholder={adminText.lapForm.driverSearchPlaceholder}
-                        autoComplete="off"
-                      />
-                    </label>
+            {isCircuitMenuOpen ? (
+              <div className="circuit-select-menu" role="menu" aria-labelledby="circuit-select-label">
+                <label className="circuit-select-search">
+                  <span className="sr-only">{adminText.lapForm.circuitSearchLabel}</span>
+                  <input
+                    ref={circuitSearchRef}
+                    className="circuit-select-search-input"
+                    type="search"
+                    value={circuitSearch}
+                    onChange={(event) => setCircuitSearch(event.target.value)}
+                    placeholder={adminText.lapForm.circuitSearchPlaceholder}
+                    autoComplete="off"
+                  />
+                </label>
 
-                    <div className="driver-select-results" role="group" aria-label={adminText.lapForm.driverLabel}>
-                      {filteredDrivers.length === 0 ? (
-                        <div className="driver-select-empty">{adminText.lapForm.driverSearchEmpty}</div>
-                      ) : (
-                        filteredDrivers.map((driver) => {
-                          const driverId = String(driver.id || driver.name);
-                          const isSelected = driver.name === values.driverName;
-                          const renamingThisDriver = renamingDriverId === String(driver.id);
+                <div className="circuit-select-results" role="group" aria-label={adminText.lapForm.circuitLabel}>
+                  {filteredCircuits.length === 0 ? (
+                    <div className="circuit-select-empty">{adminText.lapForm.circuitSearchEmpty}</div>
+                  ) : (
+                    filteredCircuits.map((track) => {
+                      const flagSrc = getCircuitFlagAsset(track);
+                      const isSelected = track === values.trackName;
 
-                          return (
-                            <div
-                              key={driverId}
-                              className={`driver-option-row${isSelected ? " is-selected" : ""}`}
-                              role="none"
-                            >
-                              <button
-                                className="driver-option-button"
-                                type="button"
-                                role="menuitemradio"
-                                aria-checked={isSelected}
-                                disabled={Boolean(renamingDriverId)}
-                                onClick={() => selectDriver(driver.name)}
-                              >
-                                <span className="driver-option-name">{driver.name}</span>
-                              </button>
-                              <button
-                                className="driver-option-delete"
-                                type="button"
-                                aria-label={adminText.lapForm.renameDriverAria.replace("{name}", driver.name)}
-                                title={adminText.lapForm.renameDriver}
-                                disabled={!driver.id || Boolean(renamingDriverId)}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  setRenameValue(driver.name);
-                                  setDriverToRename(driver);
-                                  setIsDriverMenuOpen(false);
-                                }}
-                              >
-                                {renamingThisDriver ? <span className="driver-option-spinner" /> : <PencilIcon />}
-                              </button>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  </>
-                )}
+                      return (
+                        <button
+                          key={track}
+                          className={`circuit-option-button${isSelected ? " is-selected" : ""}`}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={isSelected}
+                          onClick={() => selectCircuit(track)}
+                        >
+                          {flagSrc ? (
+                            <img
+                              className="circuit-option-flag"
+                              src={flagSrc}
+                              alt=""
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                          <span className="circuit-option-name">{track}</span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
               </div>
             ) : null}
           </div>
         </div>
 
-        <div className="field circuit-select-field">
-          <span id="circuit-select-label">{adminText.lapForm.circuitLabel}</span>
-          <div className="setup-field-group">
-            <div
-              className={`circuit-select${isCircuitMenuOpen ? " is-open" : ""}`}
-              ref={circuitMenuRef}
-            >
-              <button
-                className="circuit-select-trigger"
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={isCircuitMenuOpen}
-                aria-labelledby="circuit-select-label"
-                onClick={() => setIsCircuitMenuOpen((current) => !current)}
-              >
-                <span className={values.trackName ? "circuit-select-value" : "circuit-select-placeholder"}>
-                  {values.trackName || adminText.lapForm.circuitPlaceholder}
-                </span>
-                <span className="circuit-select-chevron" aria-hidden="true" />
-              </button>
-
-              {isCircuitMenuOpen ? (
-                <div className="circuit-select-menu" role="menu" aria-labelledby="circuit-select-label">
-                  <label className="circuit-select-search">
-                    <span className="sr-only">{adminText.lapForm.circuitSearchLabel}</span>
-                    <input
-                      ref={circuitSearchRef}
-                      className="circuit-select-search-input"
-                      type="search"
-                      value={circuitSearch}
-                      onChange={(event) => setCircuitSearch(event.target.value)}
-                      placeholder={adminText.lapForm.circuitSearchPlaceholder}
-                      autoComplete="off"
-                    />
-                  </label>
-
-                  <div className="circuit-select-results" role="group" aria-label={adminText.lapForm.circuitLabel}>
-                    {filteredCircuits.length === 0 ? (
-                      <div className="circuit-select-empty">{adminText.lapForm.circuitSearchEmpty}</div>
-                    ) : (
-                      filteredCircuits.map((track) => {
-                        const flagSrc = getCircuitFlagAsset(track);
-                        const isSelected = track === values.trackName;
-
-                        return (
-                          <button
-                            key={track}
-                            className={`circuit-option-button${isSelected ? " is-selected" : ""}`}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={isSelected}
-                            onClick={() => selectCircuit(track)}
-                          >
-                            {flagSrc ? (
-                              <img
-                                className="circuit-option-flag"
-                                src={flagSrc}
-                                alt=""
-                                aria-hidden="true"
-                              />
-                            ) : null}
-                            <span className="circuit-option-name">{track}</span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-            <label className={`rain-toggle-button ${values.isWet ? "is-active" : ""}`}>
-              <input
-                className="rain-toggle-input"
-                type="checkbox"
-                name="isWet"
-                checked={values.isWet}
-                onChange={updateValue}
-              />
-              <RainIndicator isWet size="large" />
-            </label>
-          </div>
-        </div>
-
-        {isCreatingDriver ? (
-          <div className="field driver-builder-field">
-            <span>Vul een naam in</span>
-            <div className="driver-builder-highlight">
-              <div className="driver-builder-row driver-builder-row-stacked">
-                <input
-                  className="driver-builder-input"
-                  value={newDriverName}
-                  onChange={(event) => setNewDriverName(event.target.value)}
-                  placeholder={adminText.lapForm.newDriverPlaceholder}
-                  autoComplete="off"
-                />
-                <div className="driver-builder-actions">
-                  <button className="primary-button compact-button builder-action-button" type="button" onClick={handleCreateDriver}>
-                    {adminText.lapForm.saveDriver}
-                  </button>
-                  <button
-                    className="ghost-button compact-button builder-action-button"
-                    type="button"
-                    onClick={() => {
-                      setIsCreatingDriver(false);
-                      setNewDriverName("");
-                      setError("");
-                    }}
-                  >
-                    {adminText.lapForm.cancelDriver}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        <label className="field">
-          <span id="setup-select-label">{adminText.lapForm.setupLabel}</span>
-          <div className="setup-field-group">
-            <div className={`setup-select${isSetupMenuOpen ? " is-open" : ""}`} ref={setupMenuRef}>
-              <button
-                className="setup-select-trigger"
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={isSetupMenuOpen}
-                aria-labelledby="setup-select-label"
-                onClick={() => setIsSetupMenuOpen((current) => !current)}
-              >
-                <span className={values.setup ? "setup-select-value" : "setup-select-placeholder"}>
-                  {values.setup || adminText.lapForm.setupPlaceholder}
-                </span>
-                <span className="setup-select-chevron" aria-hidden="true" />
-              </button>
-
-              {isSetupMenuOpen ? (
-                <div className="setup-select-menu" role="menu" aria-labelledby="setup-select-label">
-                  {setupOptions.map((opt) => {
-                    const isSelected = opt === values.setup;
-
-                    return (
-                      <button
-                        key={opt}
-                        className={`setup-option-button${isSelected ? " is-selected" : ""}`}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={isSelected}
-                        onClick={() => selectSetup(opt)}
-                      >
-                        <SetupIndicator setup={opt} size="large" />
-                        <span className="setup-option-name">{opt}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </label>
-
-        <label className="field">
+        <label className="field lap-form-wide">
           <span>{adminText.lapForm.lapTimeLabel}</span>
           <input
+            className="lap-time-input"
             name="lapTime"
             value={values.lapTime}
-            onChange={updateValue}
+            onChange={updateLapTime}
             inputMode="numeric"
             autoComplete="off"
             placeholder={adminText.lapForm.lapTimePlaceholder}
@@ -674,49 +603,76 @@ export function LapTimeForm({ initialDrivers = [] }) {
           {lapTimeRangeError ? <span className="field-error">{lapTimeRangeError}</span> : null}
         </label>
 
-        <div className="field seat-select-field">
-          <span id="seat-select-label">{adminText.lapForm.seatLabel}</span>
-          <div className="setup-field-group seat-toggle-group" role="group" aria-labelledby="seat-select-label">
-            {seatOptions.map((seat) => {
-              const isSelected = seat === values.seat;
+        <div className="lap-form-options lap-form-wide">
+          <div className="field">
+            <span id="track-condition-label">{adminText.lapForm.conditionLabel}</span>
+            <ConditionSlider
+              labelledBy="track-condition-label"
+              isWet={values.isWet}
+              onChange={(isWet) => selectOption("isWet", isWet)}
+            />
+          </div>
 
-              return (
+          <div className="field">
+            <span id="seat-select-label">{adminText.lapForm.seatLabel}</span>
+            <ToggleSlider
+              labelledBy="seat-select-label"
+              options={seatOptions}
+              value={values.seat}
+              onChange={(seat) => selectOption("seat", seat)}
+            />
+          </div>
+
+          <div className="field lap-form-setup">
+            <span id="setup-select-label">{adminText.lapForm.setupLabel}</span>
+              <div className={`setup-select${isSetupMenuOpen ? " is-open" : ""}`} ref={setupMenuRef}>
                 <button
-                  key={seat}
-                  className={`rain-toggle-button seat-toggle-button${isSelected ? " is-active" : ""}`}
+                  className="setup-select-trigger"
                   type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => selectSeat(seat)}
+                  aria-haspopup="menu"
+                  aria-expanded={isSetupMenuOpen}
+                  aria-labelledby="setup-select-label"
+                  onClick={() => setIsSetupMenuOpen((current) => !current)}
                 >
-                  <img className="seat-toggle-image" src="/afbeeldingen/stoel.png" alt="" aria-hidden="true" />
-                  <span className="seat-toggle-text">{seat}</span>
+                  <SetupIndicator setup={values.setup} />
+                  <span className={values.setup ? "setup-select-value" : "setup-select-placeholder"}>
+                    {values.setup || adminText.lapForm.setupPlaceholder}
+                  </span>
+                  <span className="setup-select-chevron" aria-hidden="true" />
                 </button>
-              );
-            })}
+
+                {isSetupMenuOpen ? (
+                  <div className="setup-select-menu" role="menu" aria-labelledby="setup-select-label">
+                    {setupOptions.map((opt) => {
+                      const isSelected = opt === values.setup;
+
+                      return (
+                        <button
+                          key={opt}
+                          className={`setup-option-button${isSelected ? " is-selected" : ""}`}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={isSelected}
+                          onClick={() => selectSetup(opt)}
+                        >
+                          <SetupIndicator setup={opt} size="large" />
+                          <span className="setup-option-name">{opt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
           </div>
         </div>
-
       </div>
+
       {error ? <p className="form-error">{error}</p> : null}
       {feedback ? <p className="form-success">{feedback}</p> : null}
 
-      <div className="form-actions">
-        <button className="primary-button" type="submit" disabled={isPending}>
-          {isPending ? adminText.lapForm.submitting : adminText.lapForm.submit}
-        </button>
-        <button
-          className="ghost-button"
-          type="button"
-          onClick={() => {
-            setIsCreatingDriver(true);
-            setFeedback("");
-            setError("");
-          }}
-          disabled={isCreatingDriver}
-        >
-          {adminText.lapForm.createDriver}
-        </button>
-      </div>
+      <button className="primary-button lap-form-submit" type="submit" disabled={isPending}>
+        {isPending ? adminText.lapForm.submitting : adminText.lapForm.submit}
+      </button>
 
       {driverToRename ? (
         <ConfirmDialog
@@ -731,14 +687,7 @@ export function LapTimeForm({ initialDrivers = [] }) {
         />
       ) : null}
 
-      <CircuitRecordCelebration
-        open={Boolean(celebrationRecord)}
-        record={celebrationRecord}
-        title={
-          celebrationRecord ? `Nieuwe snelste tijd op ${celebrationRecord.trackName}!` : "Nieuwe snelste tijd!"
-        }
-        onClose={() => setCelebrationRecord(null)}
-      />
+      <CircuitRecordCelebration record={celebrationRecord} onClose={() => setCelebrationRecord(null)} />
     </form>
   );
 }

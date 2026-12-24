@@ -66,18 +66,20 @@ export function AdminCsvImportForm() {
   }
 
   return (
-    <form className="admin-import-form" onSubmit={handleSubmit}>
-      <label className="field">
-        <span>{adminText.import.fileLabel}</span>
+    <form className="admin-form" onSubmit={handleSubmit}>
+      <label className="file-picker">
         <input
+          className="sr-only"
           type="file"
           accept=".csv,text/csv"
           onChange={(event) => setFile(event.target.files?.[0] || null)}
           disabled={isPending}
         />
+        <span className="file-picker-button">{adminText.import.chooseFile}</span>
+        <span className="file-picker-name">{file ? file.name : adminText.import.noFile}</span>
       </label>
 
-      <label className="admin-import-toggle" htmlFor={checkboxId}>
+      <label className="check-row" htmlFor={checkboxId}>
         <input
           id={checkboxId}
           type="checkbox"
@@ -88,12 +90,12 @@ export function AdminCsvImportForm() {
         <span>{adminText.import.replaceExisting}</span>
       </label>
 
-      <p className="subtle admin-import-hint">{adminText.import.hint}</p>
+      <p className="subtle">{adminText.import.hint}</p>
 
       {error ? <p className="form-error">{error}</p> : null}
       {feedback ? <p className="form-success">{feedback}</p> : null}
 
-      <button className="ghost-button compact-button admin-import-submit" type="submit" disabled={isPending}>
+      <button className="ghost-button" type="submit" disabled={isPending}>
         {isPending ? adminText.import.importing : adminText.import.submit}
       </button>
     </form>

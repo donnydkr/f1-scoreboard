@@ -84,7 +84,8 @@ export async function POST(request) {
           data: result.data,
           action: result.action,
           message: result.isCircuitRecord ? adminText.api.lapTimeRecord : adminText.api.lapTimeReplaced,
-          isCircuitRecord: result.isCircuitRecord
+          isCircuitRecord: result.isCircuitRecord,
+          previousRecord: result.previousRecord
         },
         { status: 201 }
       );
@@ -95,7 +96,8 @@ export async function POST(request) {
         data: result.data,
         action: result.action,
         message: result.isCircuitRecord ? adminText.api.lapTimeRecord : adminText.api.lapTimeSaved,
-        isCircuitRecord: result.isCircuitRecord
+        isCircuitRecord: result.isCircuitRecord,
+        previousRecord: result.previousRecord
       },
       { status: 201 }
     );

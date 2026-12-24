@@ -17,20 +17,8 @@ function splitDriverName(name) {
   };
 }
 
-function getDriverCode(name) {
-  const { surname } = splitDriverName(name);
-  const sanitizedSurname = surname.replace(/[^A-Za-z\u00C0-\u017F]/g, "");
-
-  if (!sanitizedSurname) {
-    return "";
-  }
-
-  return sanitizedSurname.slice(0, 3).toLocaleUpperCase("nl-NL");
-}
-
-export function DriverName({ name, showCode = false }) {
+export function DriverName({ name }) {
   const { firstNames, surname } = splitDriverName(name);
-  const code = getDriverCode(name);
 
   return (
     <span className="driver-name">
@@ -38,7 +26,6 @@ export function DriverName({ name, showCode = false }) {
         {firstNames ? `${firstNames} ` : null}
         <strong>{surname}</strong>
       </span>
-      {showCode && code ? <span className="driver-code">{code}</span> : null}
     </span>
   );
 }
