@@ -68,6 +68,8 @@ De app draait lokaal op de laptop bij de sims en heeft drie onderdelen:
   Verwijdert een rondetijd
 - `GET /api/admin/export` en `POST /api/admin/import`
   CSV-export en -import, alleen met admin-login
+- `DELETE /api/admin/database`
+  Wist alle rondetijden en coureurs, alleen met admin-login en bevestiging
 
 ## Belangrijkste componenten
 

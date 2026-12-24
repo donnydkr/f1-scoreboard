@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DriverName } from "@/components/DriverName";
 import { RainIndicator } from "@/components/RainIndicator";
 import { adminText } from "@/lib/admin-text";
@@ -27,14 +28,11 @@ export function RecentLapTimesList({ entries, emptyMessage = adminText.recentTim
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   const [pendingId, setPendingId] = useState(null);
+  const [entryToDelete, setEntryToDelete] = useState(null);
   const [isPending, startTransition] = useTransition();
 
   async function handleDelete(id) {
-    const confirmed = window.confirm(adminText.recentTimesList.confirmDelete);
-    if (!confirmed) {
-      return;
-    }
-
+    setEntryToDelete(null);
     setError("");
     setFeedback("");
     setPendingId(id);
@@ -78,7 +76,7 @@ export function RecentLapTimesList({ entries, emptyMessage = adminText.recentTim
               <button
                 className="danger-button"
                 type="button"
-                onClick={() => handleDelete(entry.id)}
+                onClick={() => setEntryToDelete(entry)}
                 disabled={deletingThisEntry || isPending}
               >
                 {deletingThisEntry ? adminText.recentTimesList.deleting : adminText.recentTimesList.delete}
@@ -93,6 +91,17 @@ export function RecentLapTimesList({ entries, emptyMessage = adminText.recentTim
           </article>
         );
       })}
+      {entryToDelete ? (
+        <ConfirmDialog
+          title={adminText.recentTimesList.confirmDelete}
+          message={`${formatLapTime(entryToDelete.lap_time_ms)} - ${entryToDelete.driver_name} - ${entryToDelete.track_name}`}
+          confirmLabel={adminText.recentTimesList.delete}
+          cancelLabel={adminText.recentTimesList.cancel}
+          isDanger
+          onConfirm={() => handleDelete(entryToDelete.id)}
+          onCancel={() => setEntryToDelete(null)}
+        />
+      ) : null}
     </>
   );
 }

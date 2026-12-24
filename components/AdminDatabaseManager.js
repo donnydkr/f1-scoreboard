@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { Fragment, useDeferredValue, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { AdminClearDatabaseForm } from "@/components/AdminClearDatabaseForm";
 import { AdminCsvImportForm } from "@/components/AdminCsvImportForm";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DriverName } from "@/components/DriverName";
 import { RainIndicator } from "@/components/RainIndicator";
 import { adminText } from "@/lib/admin-text";
@@ -72,6 +74,7 @@ export function AdminDatabaseManager({ entries }) {
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   const [pendingId, setPendingId] = useState(null);
+  const [entryToDelete, setEntryToDelete] = useState(null);
   const [pendingAction, setPendingAction] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editValues, setEditValues] = useState(null);
@@ -100,11 +103,7 @@ export function AdminDatabaseManager({ entries }) {
   }, [deferredSearch, entries, trackFilter]);
 
   async function handleDelete(id) {
-    const confirmed = window.confirm(adminText.database.confirmDelete);
-    if (!confirmed) {
-      return;
-    }
-
+    setEntryToDelete(null);
     setError("");
     setFeedback("");
     setPendingId(id);
@@ -234,6 +233,14 @@ export function AdminDatabaseManager({ entries }) {
           <AdminCsvImportForm />
         </section>
 
+        <section className="admin-import-card">
+          <div className="admin-import-card-header">
+            <h3>{adminText.clearDatabase.title}</h3>
+            <p className="subtle">{adminText.clearDatabase.intro}</p>
+          </div>
+          <AdminClearDatabaseForm />
+        </section>
+
         <section className="admin-notes-card">
           <div className="admin-import-card-header">
             <h3>{adminText.notes.title}</h3>
@@ -312,7 +319,7 @@ export function AdminDatabaseManager({ entries }) {
                         <button
                           className="danger-button admin-record-delete-button"
                           type="button"
-                          onClick={() => handleDelete(entry.id)}
+                          onClick={() => setEntryToDelete(entry)}
                           disabled={deletingThisEntry || savingThisEntry || isPending}
                         >
                           {deletingThisEntry ? adminText.database.deleting : adminText.database.delete}
@@ -429,6 +436,17 @@ export function AdminDatabaseManager({ entries }) {
           </table>
         </div>
       )}
+      {entryToDelete ? (
+        <ConfirmDialog
+          title={adminText.database.confirmDelete}
+          message={`${formatLapTime(entryToDelete.lap_time_ms)} - ${entryToDelete.driver_name} - ${entryToDelete.track_name}`}
+          confirmLabel={adminText.database.delete}
+          cancelLabel={adminText.database.cancelEdit}
+          isDanger
+          onConfirm={() => handleDelete(entryToDelete.id)}
+          onCancel={() => setEntryToDelete(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CircuitRecordCelebration } from "@/components/CircuitRecordCelebration";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { RainIndicator } from "@/components/RainIndicator";
 import { SetupIndicator } from "@/components/SetupIndicator";
 import { circuitNames, getCircuitFlagAsset } from "@/lib/circuit-assets";
@@ -74,6 +75,8 @@ export function LapTimeForm({ initialDrivers = [] }) {
   const [circuitSearch, setCircuitSearch] = useState("");
   const [isSetupMenuOpen, setIsSetupMenuOpen] = useState(false);
   const [renamingDriverId, setRenamingDriverId] = useState(null);
+  const [driverToRename, setDriverToRename] = useState(null);
+  const [renameValue, setRenameValue] = useState("");
   const [isCreatingDriver, setIsCreatingDriver] = useState(false);
   const [newDriverName, setNewDriverName] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -288,11 +291,13 @@ export function LapTimeForm({ initialDrivers = [] }) {
       return;
     }
 
-    const nextName = window.prompt(adminText.lapForm.renameDriverPrompt, driver.name)?.trim() || "";
+    const nextName = renameValue.trim();
 
     if (!nextName) {
       return;
     }
+
+    setDriverToRename(null);
 
     if (nextName === driver.name) {
       setFeedback(adminText.api.driverRenameNoChange);
@@ -477,7 +482,9 @@ export function LapTimeForm({ initialDrivers = [] }) {
                                 disabled={!driver.id || Boolean(renamingDriverId)}
                                 onClick={(event) => {
                                   event.stopPropagation();
-                                  handleRenameDriver(driver);
+                                  setRenameValue(driver.name);
+                                  setDriverToRename(driver);
+                                  setIsDriverMenuOpen(false);
                                 }}
                               >
                                 {renamingThisDriver ? <span className="driver-option-spinner" /> : <PencilIcon />}
@@ -710,6 +717,19 @@ export function LapTimeForm({ initialDrivers = [] }) {
           {adminText.lapForm.createDriver}
         </button>
       </div>
+
+      {driverToRename ? (
+        <ConfirmDialog
+          title={adminText.lapForm.renameDriver}
+          inputLabel={adminText.lapForm.renameDriverPrompt}
+          inputValue={renameValue}
+          onInputChange={setRenameValue}
+          confirmLabel={adminText.lapForm.saveDriver}
+          cancelLabel={adminText.lapForm.cancelDriver}
+          onConfirm={() => handleRenameDriver(driverToRename)}
+          onCancel={() => setDriverToRename(null)}
+        />
+      ) : null}
 
       <CircuitRecordCelebration
         open={Boolean(celebrationRecord)}

@@ -29,7 +29,7 @@ Deze pagina's gebruiken `export const dynamic = "force-dynamic"` (behalve de red
 | `/public`, `/invoerscherm` | Nee |
 | `/api/lap-times`, `/api/lap-times/[id]`, `/api/drivers` | Nee |
 | `/admin`, `/admin/records` | Ja |
-| `/api/admin/import`, `/api/admin/export` | Ja |
+| `/api/admin/import`, `/api/admin/export`, `/api/admin/database` | Ja |
 
 De app is bedoeld voor lokaal gebruik op de laptop bij de sims. Daarom werkt het invoerscherm zonder login. Let op: iedereen die de app kan bereiken, kan dus ook tijden wijzigen of verwijderen en coureurs hernoemen.
 
@@ -70,6 +70,10 @@ De adminpagina's en admin-API's controleren de sessie zelf ook nog een keer.
 
 - `GET /api/admin/export` levert alle rondetijden als CSV
 - `POST /api/admin/import` leest een CSV in hetzelfde formaat in. Met de optie "Verwijder alle records" worden eerst alle tijden en coureurs gewist. De tijdslimiet geldt niet bij importeren.
+
+## Database wissen
+
+Op `/admin/records` kan een admin de volledige database wissen, na het intypen van `WISSEN`. `DELETE /api/admin/database` verwijdert alle rondetijden, alle coureurs en het actieve circuit. Het admin-wachtwoord blijft bestaan.
 
 ## Racekalender
 

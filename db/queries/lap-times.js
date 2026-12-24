@@ -275,6 +275,31 @@ export async function updateLapTimeById(id, input) {
   }
 }
 
+export async function clearScoreboardData() {
+  const pool = getPool();
+  const client = await pool.connect();
+
+  try {
+    await client.query("begin");
+
+    const lapTimesResult = await client.query("delete from lap_times");
+    const driversResult = await client.query("delete from drivers");
+    await client.query("delete from app_settings where key = 'public_active_circuit'");
+
+    await client.query("commit");
+
+    return {
+      lapTimeCount: lapTimesResult.rowCount,
+      driverCount: driversResult.rowCount
+    };
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function importLapTimes(rows, { replaceExisting = false } = {}) {
   const pool = getPool();
   const client = await pool.connect();
