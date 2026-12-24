@@ -38,7 +38,7 @@ export default async function AdminRecordsPage() {
       <div className="admin-page-stack">
         <div className="admin-database-actions">
           <Link href="/admin" className="ghost-button">
-            {adminText.telemetry.backToAdmin}
+            {adminText.records.backToAdmin}
           </Link>
           <Link href="/invoerscherm" className="ghost-button">
             {adminText.database.openInputPage}

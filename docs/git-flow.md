@@ -36,7 +36,7 @@ git pull origin main
     ```bash
 git checkout -b feature/your-feature-name
     ```
-    (Replace `feature/your-feature-name` with a descriptive name, e.g., `feature/admin-csv-import` or `bugfix/telemetry-parser-bug`)
+    (Replace `feature/your-feature-name` with a descriptive name, e.g., `feature/admin-csv-import` or `bugfix/lap-time-parser-bug`)
 
 #### 3. Developing and Committing (Developer PC)
 

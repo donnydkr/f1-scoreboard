@@ -3,10 +3,8 @@ import Link from "next/link";
 import { AdminShell } from "@/components/AdminShell";
 import { getDeploymentStatus } from "@/lib/deployment-status";
 import { getAllLapTimes } from "@/db/queries/lap-times";
-import { getTelemetryStats } from "@/db/queries/telemetry";
 import { adminText } from "@/lib/admin-text";
 import { canUseProtectedAdminArea } from "@/lib/auth";
-import { ensureTelemetryReceiverStarted } from "@/lib/telemetry-receiver";
 import { formatDate, formatDateTime } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -36,13 +34,7 @@ export default async function AdminPage() {
     redirect("/admin/password");
   }
 
-  ensureTelemetryReceiverStarted();
-
   let lapTimes = [];
-  let telemetryStats = {
-    totalPackets: 0,
-    totalLapEvents: 0
-  };
   let deploymentStatus = {
     state: "unavailable",
     branch: null,
@@ -57,15 +49,6 @@ export default async function AdminPage() {
     lapTimes = await getAllLapTimes();
   } catch {
     lapTimes = [];
-  }
-
-  try {
-    telemetryStats = await getTelemetryStats();
-  } catch {
-    telemetryStats = {
-      totalPackets: 0,
-      totalLapEvents: 0
-    };
   }
 
   deploymentStatus = await getDeploymentStatus();
@@ -113,8 +96,8 @@ export default async function AdminPage() {
             <p className="subtle">{adminText.adminPage.updateIntro}</p>
           </div>
           <div className="panel-body admin-panel-body">
-            <div className="admin-telemetry-summary-card">
-              <div className="admin-telemetry-summary-grid">
+            <div className="admin-summary-card">
+              <div className="admin-summary-grid">
                 <article className="mini-item">
                   <div className="mini-item-row">
                     <strong className={deploymentStateClassName}>
@@ -169,8 +152,8 @@ export default async function AdminPage() {
             <p className="subtle">{adminText.adminPage.databaseIntro}</p>
           </div>
           <div className="panel-body admin-panel-body">
-            <div className="admin-telemetry-summary-card">
-              <div className="admin-telemetry-summary-grid">
+            <div className="admin-summary-card">
+              <div className="admin-summary-grid">
                 <article className="mini-item">
                   <div className="mini-item-row">
                     <strong>{stats.totalRecords}</strong>
@@ -186,34 +169,6 @@ export default async function AdminPage() {
               </div>
               <Link href="/admin/records" className="ghost-button">
                 {adminText.adminPage.recordsOpenButton}
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        <section className="panel admin-panel">
-          <div className="panel-header admin-panel-header">
-            <h2>{adminText.adminPage.telemetryTitle}</h2>
-            <p className="subtle">{adminText.adminPage.telemetryIntro}</p>
-          </div>
-          <div className="panel-body admin-panel-body">
-            <div className="admin-telemetry-summary-card">
-              <div className="admin-telemetry-summary-grid">
-                <article className="mini-item">
-                  <div className="mini-item-row">
-                    <strong>{telemetryStats.totalPackets}</strong>
-                    <span className="subtle">{adminText.adminPage.telemetryPacketsLabel}</span>
-                  </div>
-                </article>
-                <article className="mini-item">
-                  <div className="mini-item-row">
-                    <strong>{telemetryStats.totalLapEvents}</strong>
-                    <span className="subtle">{adminText.adminPage.telemetryLapsLabel}</span>
-                  </div>
-                </article>
-              </div>
-              <Link href="/admin/telemetry" className="ghost-button">
-                {adminText.adminPage.telemetryOpenButton}
               </Link>
             </div>
           </div>
