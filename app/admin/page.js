@@ -65,7 +65,6 @@ export default async function AdminPage() {
     <AdminShell
       eyebrow={adminText.shell.eyebrow}
       title={adminText.shell.title}
-      intro={adminText.shell.intro}
       variant="admin"
     >
       <div className="admin-page-stack">
@@ -93,7 +92,6 @@ export default async function AdminPage() {
         <section className="panel admin-panel">
           <div className="panel-header admin-panel-header">
             <h2>{adminText.adminPage.updateTitle}</h2>
-            <p className="subtle">{adminText.adminPage.updateIntro}</p>
           </div>
           <div className="panel-body admin-panel-body">
             <div className="admin-summary-card">
@@ -149,7 +147,6 @@ export default async function AdminPage() {
         <section className="panel admin-panel">
           <div className="panel-header admin-panel-header">
             <h2>{adminText.adminPage.databaseTitle}</h2>
-            <p className="subtle">{adminText.adminPage.databaseIntro}</p>
           </div>
           <div className="panel-body admin-panel-body">
             <div className="admin-summary-card">

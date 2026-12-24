@@ -29,8 +29,8 @@ export function AdminShell({
         </div>
         <p className="eyebrow admin-eyebrow">{eyebrow || adminText.shell.eyebrow}</p>
         <h1>{title || adminText.shell.title}</h1>
-        {(intro || adminText.shell.intro) ? (
-          <p className="hero-copy">{intro || adminText.shell.intro}</p>
+        {intro ? (
+          <p className="hero-copy">{intro}</p>
         ) : null}
       </div>
       {children}

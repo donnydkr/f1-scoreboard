@@ -33,8 +33,6 @@ export function middleware(request) {
   const passwordChangeRequired = request.cookies.get(ADMIN_FORCE_PASSWORD_CHANGE_COOKIE)?.value === "1";
   const isLoginPage = pathname === "/admin/login";
   const isPasswordPage = pathname === "/admin/password";
-  const isAuthChangePasswordRoute = pathname === "/api/auth/change-password";
-  const isAuthLogoutRoute = pathname === "/api/auth/logout";
   const protectedPage = isProtectedPage(pathname);
   const protectedApi = isProtectedApi(pathname);
 
@@ -63,9 +61,7 @@ export function middleware(request) {
   if (
     isLoggedIn &&
     passwordChangeRequired &&
-    protectedApi &&
-    !isAuthChangePasswordRoute &&
-    !isAuthLogoutRoute
+    protectedApi
   ) {
     return jsonError("Wijzig eerst het standaard wachtwoord.", 403);
   }

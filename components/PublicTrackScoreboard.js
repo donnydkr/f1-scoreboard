@@ -61,7 +61,7 @@ function SeatWheelIcon() {
   );
 }
 
-function TrackStatsBlock({ trackName, entries, selectedTrack = null }) {
+function TrackStatsBlock({ trackName, entries }) {
   const filteredEntries = entries.filter((entry) => entry.track_name === trackName);
   const topLapTimes = sortByBestLap(filteredEntries).slice(0, 10);
   const bestLap = topLapTimes[0];
@@ -306,11 +306,11 @@ export function PublicTrackScoreboard({ entries, initialSelectedTrack = null }) 
       {selectedTrack === ALL_TRACKS ? (
         <div className="track-dashboard-stack">
           {visibleTracks.map((track) => (
-            <TrackStatsBlock key={track} trackName={track} entries={entries} selectedTrack={selectedTrack} />
+            <TrackStatsBlock key={track} trackName={track} entries={entries} />
           ))}
         </div>
       ) : (
-        <TrackStatsBlock trackName={selectedTrack} entries={entries} selectedTrack={selectedTrack} />
+        <TrackStatsBlock trackName={selectedTrack} entries={entries} />
       )}
 
       <section className="track-filter-panel">
