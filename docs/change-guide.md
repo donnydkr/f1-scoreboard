@@ -10,6 +10,9 @@ Raak meestal deze plekken:
 
 - `components/LapTimeForm.js`
 - `app/api/lap-times/route.js`
+- `app/api/lap-times/[id]/route.js`
+- `components/AdminDatabaseManager.js`
+- `app/api/admin/import/route.js` en `app/api/admin/export/route.js`
 - `db/queries/lap-times.js`
 - `db/migrations/`
 - eventueel `components/ScoreboardTable.js`
@@ -30,7 +33,8 @@ Raak meestal deze plekken:
 - `app/admin/login/page.js`
 - `components/AdminLoginForm.js`
 - `app/api/auth/login/route.js`
-- `app/api/auth/logout/route.js`
+- `app/admin/logout/route.js`
+- `app/admin/password/page.js`
 - `middleware.js`
 - `lib/auth.js`
 - `.env.example`
@@ -52,13 +56,23 @@ Raak meestal deze plekken:
 - `public/circuits/<slug>/track.png`
 - `public/circuits/<slug>/flag.png`
 - `lib/circuit-assets.js`
-- `docs/f1-2025-track-countries.md`
+- `docs/f1-track-countries.md`
+
+Een circuit verschijnt in de keuzelijst zodra het in `lib/circuit-assets.js` staat. Verwijder geen circuits waar al tijden op staan.
+
+### Racekalender bijwerken
+
+Vervang de lijst in `lib/f1-calendar.js` door het nieuwe seizoen. `trackName` moet exact overeenkomen met een naam in `lib/circuit-assets.js`, anders ontbreekt de afbeelding.
+
+### Toegestane rondetijd aanpassen
+
+Wijzig `MIN_LAP_TIME_MS` of `MAX_LAP_TIME_MS` in `lib/time.js` en de tekst `lapTimeRangeError` in `lib/admin-text.js`.
 
 ## 5. Database-schema aanpassen
 
 Werkvolgorde:
 
-1. Nieuwe migratie toevoegen in `db/migrations/`
+1. Nieuwe migratie toevoegen in `db/migrations/`. Postgres voert die alleen automatisch uit op een lege database. Op bestaande installaties moet je het SQL-bestand zelf uitvoeren.
 2. Querylaag aanpassen in `db/queries/`
 3. API-routes aanpassen
 4. UI aanpassen

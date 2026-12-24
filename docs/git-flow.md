@@ -17,7 +17,7 @@ We will use a simplified GitHub Flow, where `main` is always deployable. All dev
 Each developer will clone the repository to their local machine.
 
 ```bash
-git clone https://github.com/donnydkr/f1-scoreboard.git
+git clone https://github.com/donny-sys/f1-scoreboard.git
 cd f1-scoreboard
 git checkout main
 git pull origin main
@@ -89,8 +89,8 @@ The production PC will only pull changes from the `main` branch. This assumes th
 cd /path/to/your/f1-scoreboard/project
 git checkout main
 git pull origin main
-# After pulling, restart your application or deployment process
-# (e.g., docker compose down -v && docker compose up -d --build, or your specific deployment script)
+docker compose up -d --build --remove-orphans
+# Never use `docker compose down -v` here: it deletes the database with all lap times.
 ```
 
 #### 7. Deleting Feature Branches (Optional, but Recommended)
@@ -109,7 +109,7 @@ git push origin --delete feature/your-feature-name
 
 *   **Initial Setup:**
     ```bash
-git clone https://github.com/donnydkr/f1-scoreboard.git
+git clone https://github.com/donny-sys/f1-scoreboard.git
 cd f1-scoreboard
 git checkout main
 git pull origin main

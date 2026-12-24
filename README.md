@@ -4,8 +4,10 @@ A simple web app for tracking and comparing sim racing lap times on a public sco
 
 ## Features
 - **Public Scoreboard:** Overview of the fastest times per circuit.
-- **Admin Panel:** Secured area (`/admin`) for managing drivers and lap times.
-- **Automatic Migrations:** Database schemas are updated automatically through Docker.
+- **Input Page:** Enter lap times and drivers at `/invoerscherm`, no login needed.
+- **Admin Panel:** Secured area (`/admin`) for managing records, with CSV import and export.
+- **Race Calendar:** Shows the current or next race of the 2027 F1 season.
+- **Automatic Database Setup:** Docker creates the schema when the database is empty.
 - **Responsive Design:** Works on both desktop and mobile while you are on track.
 
 ## Structure
@@ -21,6 +23,10 @@ See the `docs/` folder for more details:
 - Repo Overview: Architecture and folder structure
 - Architecture & Dataflow: How data moves through the app
 - Change Guide: Checklist for adding new features
+- Data Model: Tables and storage rules
+- Deploy And Release Guide: Installing and updating the laptop next to the sims
+- Git Flow: Branches and pull requests
+- Track Countries: Available circuits and image sources
 
 ## Getting Started
 
@@ -34,15 +40,17 @@ The environment runs fully in Docker
 docker compose up -d --build
 ```
 
-5. Open:
+3. Open:
 
 - public scoreboard: `http://localhost:3000`
+- input page: `http://localhost:3000/invoerscherm`
 - admin login: `http://localhost:3000/admin/login`
 
 ## First Run on Another PC or VPS
 
 If the database is still empty, you do not need to run separate migration commands.
 The Postgres container automatically executes the SQL files in `db/migrations/` when a new database volume starts for the first time.
+On an existing database, new migration files are not applied automatically: run them manually.
 
 Clean test flow:
 
@@ -85,12 +93,19 @@ Optional environment variables:
 
 For public repositories, the token is usually not required. For private repositories, configure `GITHUB_API_TOKEN`.
 
-## Admin and Public Separation
+## Pages and Access
 
-The public scoreboard page only shows lap times and may be accessed with /scoreboard
-The admin route is separately protected with a password, first time login is admin:admin and may be accessed with /admin
-The form page is used to enter lap times with track names and setups and may be accessed with /dashboard
-The input API only accepts requests with a valid admin session cookie.
+| Page | Purpose | Login |
+| --- | --- | --- |
+| `/public` | Scoreboard (`/` redirects here) | No |
+| `/invoerscherm` | Enter lap times and drivers | No |
+| `/admin` | Dashboard and record management | Yes |
+
+The first login is `admin` / `admin`; you must then choose a new password.
+
+The app is meant for local use. The lap time and driver APIs do not require a login, so anyone who can reach the app can add, edit or delete lap times. Do not expose it to the internet as is.
+
+Lap times must be between 30 seconds and 3 minutes.
 
 ## Sources
 

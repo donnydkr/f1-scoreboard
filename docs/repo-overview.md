@@ -8,14 +8,15 @@ Dit document is bedoeld als snel referentiepunt voor hoe deze repository is opge
 - UI: React 19
 - Database: PostgreSQL via `pg`
 - Styling: centrale globale stylesheet in `app/globals.css`
-- Auth: simpele admin-cookie op basis van `.env`
+- Auth: één admin-account met wachtwoord in de database en een sessiecookie op basis van `.env`
 
 ## Hoofddoel van de app
 
-De app heeft twee hoofdrollen:
+De app draait lokaal op de laptop bij de sims en heeft drie onderdelen:
 
-- Publieke scoreboard-pagina op `/` voor het tonen van rondetijden
-- Admin-omgeving op `/admin` voor login, invoer en beheer van tijden
+- Publiek scoreboard op `/public`
+- Invoerscherm op `/invoerscherm`, zonder login
+- Admin-omgeving op `/admin`, met login
 
 ## Belangrijkste mappen
 
@@ -37,33 +38,51 @@ De app heeft twee hoofdrollen:
 ## Kernroutes
 
 - `/`
-  Laadt alle tijden op en toont het publieke scoreboard
-- `/admin/login`
-  Loginformulier voor de admin-omgeving
+  Stuurt door naar `/public`
+- `/public`
+  Publiek scoreboard
+- `/invoerscherm`
+  Invoerformulier, racekalender en recente tijden
+- `/admin/login`, `/admin/password`, `/admin/logout`
+  Inloggen, wachtwoord wijzigen en uitloggen
 - `/admin`
-  Beveiligde pagina met invoerformulier en recente tijden
+  Dashboard met totalen en updatestatus
+- `/admin/records`
+  Records zoeken, bewerken, verwijderen, importeren en exporteren
 
 ## API-routes
 
 - `POST /api/auth/login`
-  Controleert de admin access code en zet de sessiecookie
-- `POST /api/auth/logout`
-  Verwijdert de sessiecookie en redirect naar `/admin/login`
+  Controleert gebruikersnaam en wachtwoord en zet de sessiecookie
+- `POST /api/auth/change-password`
+  Wijzigt het admin-wachtwoord
 - `POST /api/drivers`
   Maakt een coureur aan of retourneert een bestaande
+- `PATCH /api/drivers`
+  Hernoemt een coureur, inclusief zijn rondetijden
 - `POST /api/lap-times`
-  Slaat een rondetijd op of vervangt een eerdere langzamere tijd voor dezelfde coureur op hetzelfde circuit
+  Slaat een rondetijd op of vervangt een langzamere tijd voor dezelfde coureur, hetzelfde circuit en dezelfde weersituatie
+- `PATCH /api/lap-times/[id]`
+  Bewerkt een rondetijd
 - `DELETE /api/lap-times/[id]`
-  Verwijdert een bestaande rondetijd
+  Verwijdert een rondetijd
+- `GET /api/admin/export` en `POST /api/admin/import`
+  CSV-export en -import, alleen met admin-login
 
 ## Belangrijkste componenten
 
 - `components/PublicTrackScoreboard.js`
   Hoofdweergave van het publieke scoreboard
 - `components/ScoreboardTable.js`
-  Tabelweergave van top- en recente tijden
+  Tabel met de top 10
 - `components/AdminShell.js`
   Bovenste admin-layout met header en logout
+- `components/AdminDatabaseManager.js`
+  Recordbeheer, met `AdminCsvImportForm.js` voor de import
+- `components/AdminUpcomingRaceCard.js`
+  Eerstvolgende race op het invoerscherm
+- `components/PublicNewsBanner.js`
+  Lichtkrant met de laatste tijden
 - `components/LapTimeForm.js`
   Invoerformulier voor nieuwe tijden
 - `components/AdminTrackRecentList.js`
@@ -78,13 +97,19 @@ De app heeft twee hoofdrollen:
 - `lib/db.js`
   Bouwt de Postgres connectie op
 - `lib/auth.js`
-  Controleert of de admin-cookie geldig is
+  Login, wachtwoord-hashing en sessiecookies
 - `lib/constants.js`
   Centrale constants zoals cookie-naam en refresh-interval
 - `lib/admin-text.js`
   Teksten voor admin UI en API-fouten
 - `lib/public-text.js`
   Teksten voor de publieke UI
+- `lib/time.js`
+  Omzetten en weergeven van tijden, en de toegestane rondetijd (30 seconden tot en met 3 minuten)
+- `lib/f1-calendar.js`
+  Racekalender 2027
+- `lib/deployment-status.js`
+  Vergelijkt de draaiende versie met GitHub
 - `lib/circuit-assets.js`
   Mapping van circuitnaam naar outline- en vlag-assets
 
@@ -96,6 +121,8 @@ De kernentiteiten zijn:
   Bevat coureurnamen
 - `lap_times`
   Bevat per record een tijd voor een coureur op een circuit
+- `app_settings`
+  Bevat het admin-wachtwoord (hash) en het actieve circuit
 
 Belangrijke ontwerpkeuze:
 
@@ -108,13 +135,15 @@ Belangrijke ontwerpkeuze:
 
 Zie `.env.example` voor de basisinstellingen:
 
-- `DATABASE_HOST`
-- `POSTGRES_PORT`
+- `APP_PORT`
 - `POSTGRES_DB`
 - `POSTGRES_USER`
 - `POSTGRES_PASSWORD`
 - `APP_URL`
 - `ADMIN_SESSION_TOKEN`
+- `GITHUB_REPO_BRANCH` en `GITHUB_API_TOKEN` (optioneel, voor de updatestatus)
+
+`DATABASE_HOST` en `POSTGRES_PORT` zijn alleen nodig als je de app buiten Docker draait.
 
 ## Hoe dit document later handig is
 

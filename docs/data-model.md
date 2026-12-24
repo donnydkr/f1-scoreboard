@@ -10,7 +10,7 @@ De app gebruikt een bewust compact PostgreSQL-model. Coureurs zitten in een eige
 - `name`
 - `created_at`
 
-`name` is uniek. Bij het verwijderen van een coureur verwijdert de app ook alle rondetijden met dezelfde `driver_name`.
+`name` is uniek. De app heeft geen functie om coureurs te verwijderen.
 Bij het wijzigen van een coureurnaam werkt de app ook alle bestaande `lap_times.driver_name`-waarden bij naar de nieuwe naam.
 
 ### `lap_times`
@@ -28,6 +28,8 @@ Bij het wijzigen van een coureurnaam werkt de app ook alle bestaande `lap_times.
 - `notes`
 - `created_at`
 
+`lap_time_ms` moet bij invoeren en bewerken tussen 30 seconden en 3 minuten liggen. Dit controleert de app, niet de database.
+
 Belangrijke regel: per `driver_name`, `track_name` en `is_wet` bewaart de app alleen de snelste tijd. Een langzamere of gelijke nieuwe tijd wordt overgeslagen; een snellere tijd vervangt de vorige beste tijd voor die combinatie.
 
 ### `app_settings`
@@ -36,7 +38,7 @@ Belangrijke regel: per `driver_name`, `track_name` en `is_wet` bewaart de app al
 - `value`
 - `updated_at`
 
-Deze tabel wordt onder andere gebruikt voor `public_active_circuit`, zodat het publieke scoreboard automatisch naar het laatst ingevoerde circuit kan schakelen.
+Hierin staan de hash van het admin-wachtwoord (`admin_password_hash`), of het wachtwoord nog gewijzigd moet worden (`admin_password_must_change`) en `public_active_circuit`, zodat het publieke scoreboard automatisch naar het laatst ingevoerde circuit kan schakelen.
 
 ## Nog niet genormaliseerd
 

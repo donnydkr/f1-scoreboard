@@ -44,7 +44,6 @@ Maak in de repo een `.env` bestand met minimaal:
 
 ```env
 APP_PORT=3000
-POSTGRES_PORT=5432
 POSTGRES_DB=f1_scoreboard
 POSTGRES_USER=f1_scoreboard
 POSTGRES_PASSWORD=kies-een-sterk-wachtwoord
@@ -144,16 +143,18 @@ Zorg dat je op `main` staat:
 git checkout main
 ```
 
-Haal de nieuwste code op:
+Maak eerst een back-up: open `/admin/records` en kies **Exporteer CSV**.
+
+Haal daarna de nieuwste code op:
 
 ```bash
 git pull origin main
 ```
 
-Herbouw en herstart de app:
+Herbouw en herstart de app. `--remove-orphans` ruimt containers op die niet meer in `docker-compose.yml` staan:
 
 ```bash
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 ```
 
 Controleer daarna:
@@ -181,7 +182,7 @@ Als je met feature branches werkt:
 ```bash
 cd ~/f1-scoreboard
 git pull origin main
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 ```
 
 ## Als GitHub Om Login Vraagt
@@ -212,7 +213,7 @@ Daarna hoort de app na een reboot automatisch terug te komen.
 
 ## Helemaal Schoon Herstarten
 
-Let op: dit verwijdert ook alle data uit de database.
+Let op: dit verwijdert alle rondetijden, coureurs en het admin-wachtwoord. Gebruik dit nooit voor een gewone update en maak eerst een CSV-export.
 
 ```bash
 cd ~/f1-scoreboard

@@ -1,6 +1,8 @@
-# F1 2025 Tracks And Countries
+# F1 Tracks And Countries
 
-Onderstaande mapping is gebaseerd op de officiele F1-kalender voor 2025 en aangevuld met lokale paden naar de bijbehorende circuitmap per circuit.
+Alle circuits die in de app gekozen kunnen worden, met de lokale circuitmap. De basis is de F1-kalender van 2025, aangevuld met de nieuwe circuits van 2026 en 2027.
+
+Imola, Barcelona-Catalunya en Zandvoort staan niet op de kalender van 2027. Ze blijven beschikbaar, omdat er tijden op staan.
 
 | Circuit | Land | Circuitmap |
 | --- | --- | --- |
@@ -28,8 +30,13 @@ Onderstaande mapping is gebaseerd op de officiele F1-kalender voor 2025 en aange
 | Las Vegas | United States | `/circuits/las-vegas/` |
 | Lusail International | Qatar | `/circuits/lusail-international/` |
 | Yas Marina | United Arab Emirates | `/circuits/yas-marina/` |
+| Portimão | Portugal | `/circuits/portimao/` |
+| Madring | Spain | `/circuits/madring/` |
+| Istanbul Park | Türkiye | `/circuits/istanbul-park/` |
 
 ## Bronnen
 
 - Officiele F1 2025 kalender: https://www.formula1.com/en/latest/article.the-beginners-guide-to-the-formula-1-grand-prix-calendar.VEmteiTb3F3tE95A7qke7.html
+- Officiele F1 2027 kalender: https://www.formula1.com/en/racing/2027
+- Baanlijnen van Portimão, Madring en Istanbul Park: https://github.com/bacinger/f1-circuits (MIT-licentie)
 - PNG-vlaggen: https://flagcdn.com/
