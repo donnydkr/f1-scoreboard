@@ -8,7 +8,7 @@ import { getFastestIds } from "@/lib/fastest";
 const VISIBLE_ENTRIES = 8;
 
 // Verwacht de tijden met de nieuwste eerst, zoals getAllLapTimes ze geeft.
-export function AdminTrackRecentList({ entries }) {
+export function AdminTrackRecentList({ entries, isAdmin }) {
   const [selectedTrack, setSelectedTrack] = useState("");
 
   const tracks = useMemo(
@@ -46,7 +46,7 @@ export function AdminTrackRecentList({ entries }) {
         </div>
       </div>
       <div className="panel-body recent-list">
-        <RecentLapTimesList entries={visibleEntries} fastestIds={fastestIds} />
+        <RecentLapTimesList entries={visibleEntries} fastestIds={fastestIds} isAdmin={isAdmin} />
       </div>
     </section>
   );

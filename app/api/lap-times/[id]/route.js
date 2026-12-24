@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { deleteLapTimeById, updateLapTimeById } from "@/db/queries/lap-times";
 import { adminText } from "@/lib/admin-text";
+import { getAdminAccessError } from "@/lib/auth";
 import { getAmsterdamDateString, isLapTimeInAllowedRange, parseLapTimeToMs } from "@/lib/time";
 
 function requireText(value) {
@@ -22,6 +23,12 @@ function getId(context) {
 
 export async function PATCH(request, context) {
   try {
+    const accessError = await getAdminAccessError();
+
+    if (accessError) {
+      return accessError;
+    }
+
     const id = await getId(context);
 
     if (!Number.isInteger(id) || id <= 0) {
@@ -91,6 +98,12 @@ export async function PATCH(request, context) {
 
 export async function DELETE(request, context) {
   try {
+    const accessError = await getAdminAccessError();
+
+    if (accessError) {
+      return accessError;
+    }
+
     const id = await getId(context);
 
     if (!Number.isInteger(id) || id <= 0) {

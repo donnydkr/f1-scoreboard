@@ -1236,7 +1236,7 @@ h2 {
 
 .driver-option-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 42px;
+  grid-template-columns: minmax(0, 1fr) 42px 42px;
   align-items: center;
   gap: 4px;
   border-radius: 6px;
@@ -1276,6 +1276,10 @@ h2 {
   align-items: center;
   justify-content: center;
   color: var(--info);
+}
+
+.driver-option-delete.is-danger {
+  color: var(--error);
 }
 
 .driver-option-delete svg {

@@ -35,6 +35,17 @@ if (previewSql("select count(*) from lap_times;").stdout.trim() === "0") {
   }
 }
 
+const DATABASE_URL = "postgresql://f1_preview:f1_preview@127.0.0.1:5434/f1_preview";
+const migration = spawnSync(process.execPath, [path.join(root, "scripts/migrate.mjs")], {
+  cwd: root,
+  stdio: "inherit",
+  env: { ...process.env, DATABASE_URL }
+});
+
+if (migration.status !== 0) {
+  process.exit(1);
+}
+
 const next = spawn(
   process.execPath,
   [path.join(root, "node_modules/next/dist/bin/next"), "dev", "--hostname", "localhost", "--port", "3001"],
@@ -43,7 +54,7 @@ const next = spawn(
     stdio: "inherit",
     env: {
       ...process.env,
-      DATABASE_URL: "postgresql://f1_preview:f1_preview@127.0.0.1:5434/f1_preview",
+      DATABASE_URL,
       ADMIN_SESSION_TOKEN: "alleen-voor-de-preview",
       APP_URL: "http://localhost:3001"
     }

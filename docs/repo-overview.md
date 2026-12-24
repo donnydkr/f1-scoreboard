@@ -59,13 +59,15 @@ De app draait lokaal op de laptop bij de sims en heeft drie onderdelen:
 - `POST /api/drivers`
   Maakt een coureur aan of retourneert een bestaande
 - `PATCH /api/drivers`
-  Hernoemt een coureur, inclusief zijn rondetijden
+  Hernoemt een coureur, inclusief de rondetijden, alleen met admin-login
+- `DELETE /api/drivers`
+  Verwijdert een coureur, inclusief de rondetijden, alleen met admin-login
 - `POST /api/lap-times`
   Slaat een rondetijd op of vervangt een langzamere tijd voor dezelfde coureur, hetzelfde circuit en dezelfde weersituatie
 - `PATCH /api/lap-times/[id]`
-  Bewerkt een rondetijd
+  Bewerkt een rondetijd, alleen met admin-login
 - `DELETE /api/lap-times/[id]`
-  Verwijdert een rondetijd
+  Verwijdert een rondetijd, alleen met admin-login
 - `GET /api/admin/export` en `POST /api/admin/import`
   CSV-export en -import, alleen met admin-login
 - `DELETE /api/admin/database`

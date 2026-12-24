@@ -24,7 +24,7 @@ export default async function AdminLoginPage({ searchParams }) {
         <h1>{adminText.auth.loginTitle}</h1>
         <p className="subtle">{adminText.auth.loginIntro}</p>
         {params?.logged_out === "1" ? <p className="form-success">{adminText.auth.loggedOutMessage}</p> : null}
-        <AdminLoginForm />
+        <AdminLoginForm returnTo={params?.from === "invoerscherm" ? "/invoerscherm" : "/admin"} />
       </section>
     </main>
   );

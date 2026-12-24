@@ -15,13 +15,14 @@ export async function getDrivers() {
   return result.rows;
 }
 
-export async function createDriver(name) {
-  const result = await sql(
+// Hoofdletters maken geen verschil: "lars" geeft de bestaande coureur "Lars" terug.
+export async function createDriver(name, client = getPool()) {
+  const result = await client.query(
     `
       insert into drivers (name)
       values ($1)
-      on conflict (name) do update
-        set name = excluded.name
+      on conflict (lower(name)) do update
+        set name = drivers.name
       returning
         id,
         name,
@@ -31,6 +32,33 @@ export async function createDriver(name) {
   );
 
   return result.rows[0];
+}
+
+export async function deleteDriverByName(name) {
+  const pool = getPool();
+  const client = await pool.connect();
+
+  try {
+    await client.query("begin");
+
+    const driverResult = await client.query("delete from drivers where name = $1", [name]);
+
+    if (driverResult.rowCount === 0) {
+      await client.query("commit");
+      return null;
+    }
+
+    const lapTimesResult = await client.query("delete from lap_times where driver_name = $1", [name]);
+
+    await client.query("commit");
+
+    return { deletedLapTimeCount: lapTimesResult.rowCount };
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function updateDriverNameByCurrentName(currentName, name) {
@@ -74,7 +102,7 @@ export async function updateDriverNameByCurrentName(currentName, name) {
       `
         select id
         from drivers
-        where name = $1
+        where lower(name) = lower($1)
           and id <> $2
         limit 1
       `,

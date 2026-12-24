@@ -1,3 +1,4 @@
+import { createDriver } from "@/db/queries/drivers";
 import { getPool, sql } from "@/lib/db";
 
 export async function getAllLapTimes() {
@@ -53,6 +54,8 @@ export async function createLapTime(input) {
   try {
     await client.query("begin");
 
+    const { name: driverName } = await createDriver(input.driverName, client);
+
     const trackBestResult = await client.query(
       `
         select
@@ -100,7 +103,7 @@ export async function createLapTime(input) {
         order by lap_time_ms asc, created_at asc
         for update
       `,
-      [input.driverName, input.trackName, input.isWet]
+      [driverName, input.trackName, input.isWet]
     );
 
     const existingBest = existingResult.rows[0] || null;
@@ -124,7 +127,7 @@ export async function createLapTime(input) {
             and track_name = $2
             and is_wet = $3
         `,
-        [input.driverName, input.trackName, input.isWet]
+        [driverName, input.trackName, input.isWet]
       );
     }
 
@@ -158,7 +161,7 @@ export async function createLapTime(input) {
           created_at
       `,
       [
-        input.driverName,
+        driverName,
         input.trackName,
         input.carName,
         input.lapTimeMs,
@@ -211,6 +214,8 @@ export async function updateLapTimeById(id, input) {
   try {
     await client.query("begin");
 
+    const { name: driverName } = await createDriver(input.driverName, client);
+
     const result = await client.query(
       `
         update lap_times
@@ -241,7 +246,7 @@ export async function updateLapTimeById(id, input) {
       `,
       [
         id,
-        input.driverName,
+        driverName,
         input.trackName,
         input.carName,
         input.lapTimeMs,
@@ -255,18 +260,9 @@ export async function updateLapTimeById(id, input) {
     );
 
     if (!result.rows[0]) {
-      await client.query("commit");
+      await client.query("rollback");
       return null;
     }
-
-    await client.query(
-      `
-        insert into drivers (name)
-        values ($1)
-        on conflict (name) do nothing
-      `,
-      [input.driverName]
-    );
 
     await client.query("commit");
 
@@ -316,6 +312,14 @@ export async function importLapTimes(rows, { replaceExisting = false } = {}) {
       await client.query("delete from drivers");
     }
 
+    const driverNames = new Map();
+
+    for (const { driver_name: name } of rows) {
+      if (!driverNames.has(name)) {
+        driverNames.set(name, (await createDriver(name, client)).name);
+      }
+    }
+
     for (const row of rows) {
       await client.query(
         `
@@ -349,7 +353,7 @@ export async function importLapTimes(rows, { replaceExisting = false } = {}) {
         `,
         [
           row.id,
-          row.driver_name,
+          driverNames.get(row.driver_name),
           row.track_name,
           row.car_name,
           row.lap_time_display,
@@ -364,18 +368,6 @@ export async function importLapTimes(rows, { replaceExisting = false } = {}) {
       );
     }
 
-    const driverNames = [...new Set(rows.map((row) => row.driver_name).filter(Boolean))];
-
-    for (const driverName of driverNames) {
-      await client.query(
-        `
-          insert into drivers (name)
-          values ($1)
-          on conflict (name) do nothing
-        `,
-        [driverName]
-      );
-    }
 
     await client.query(
       `
@@ -401,7 +393,7 @@ export async function importLapTimes(rows, { replaceExisting = false } = {}) {
 
     return {
       importedCount: rows.length,
-      driverCount: driverNames.length,
+      driverCount: new Set(driverNames.values()).size,
       replacedExisting: replaceExisting
     };
   } catch (error) {

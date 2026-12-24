@@ -27,11 +27,12 @@ Deze pagina's gebruiken `export const dynamic = "force-dynamic"` (behalve de red
 | Onderdeel | Login nodig |
 | --- | --- |
 | `/public`, `/invoerscherm` | Nee |
-| `/api/lap-times`, `/api/lap-times/[id]`, `/api/drivers` | Nee |
+| `POST /api/lap-times`, `POST /api/drivers` | Nee |
+| `PATCH` en `DELETE` op `/api/lap-times/[id]` en `/api/drivers` | Ja |
 | `/admin`, `/admin/records` | Ja |
 | `/api/admin/import`, `/api/admin/export`, `/api/admin/database` | Ja |
 
-De app is bedoeld voor lokaal gebruik op de laptop bij de sims. Daarom werkt het invoerscherm zonder login. Let op: iedereen die de app kan bereiken, kan dus ook tijden wijzigen of verwijderen en coureurs hernoemen.
+De app is bedoeld voor lokaal gebruik op de laptop bij de sims. Daarom werkt het invoerscherm zonder login. Let op: iedereen die de app kan bereiken, kan dus tijden en coureurs toevoegen. Wijzigen en verwijderen kan alleen als beheerder. Zonder login tonen die knoppen op het invoerscherm een venster om in te loggen.
 
 ## Admin-auth flow
 
@@ -61,10 +62,11 @@ De adminpagina's en admin-API's controleren de sessie zelf ook nog een keer.
 - Bewerken: in `/admin/records`, via `PATCH /api/lap-times/[id]`. Hier geldt dezelfde tijdslimiet, maar er wordt niet gecontroleerd of er al een snellere tijd bestaat.
 - Verwijderen: in `/admin/records` of op `/invoerscherm`, via `DELETE /api/lap-times/[id]`
 
-## Coureur aanmaken of hernoemen
+## Coureur aanmaken, hernoemen of verwijderen
 
-- `POST /api/drivers` maakt een coureur aan, of geeft de bestaande terug
-- `PATCH /api/drivers` hernoemt een coureur en werkt ook al zijn rondetijden bij
+- `POST /api/drivers` maakt een coureur aan, of geeft de bestaande terug. Hoofdletters maken geen verschil.
+- `PATCH /api/drivers` hernoemt een coureur en werkt ook alle bijbehorende rondetijden bij
+- `DELETE /api/drivers` verwijdert een coureur met alle bijbehorende rondetijden
 
 ## Importeren en exporteren
 

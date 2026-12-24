@@ -38,4 +38,4 @@ COPY --from=builder /app/jsconfig.json ./jsconfig.json
 
 EXPOSE 3000
 
-CMD ["npm", "run", "start"]
+CMD ["sh", "-c", "node scripts/migrate.mjs && exec npm run start"]

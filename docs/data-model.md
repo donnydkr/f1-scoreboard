@@ -10,7 +10,7 @@ De app gebruikt een bewust compact PostgreSQL-model. Coureurs zitten in een eige
 - `name`
 - `created_at`
 
-`name` is uniek. De app heeft geen functie om coureurs te verwijderen.
+`name` is uniek, ook als alleen de hoofdletters verschillen. Een coureur verwijderen wist ook alle bijbehorende rondetijden.
 Bij het wijzigen van een coureurnaam werkt de app ook alle bestaande `lap_times.driver_name`-waarden bij naar de nieuwe naam.
 
 ### `lap_times`

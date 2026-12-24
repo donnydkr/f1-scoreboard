@@ -5,13 +5,17 @@
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0 --port 3000",
     "preview": "node scripts/preview.mjs",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0 --port 3000"
   },
   "dependencies": {
-    "next": "15.5.9",
+    "next": "15.5.31",
     "pg": "8.16.0",
     "react": "19.1.1",
     "react-dom": "19.1.1"
+  },
+  "overrides": {
+    "postcss": "^8.5.23"
   }
 }

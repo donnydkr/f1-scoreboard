@@ -3,6 +3,7 @@ import { AdminUpcomingRaceCard } from "@/components/AdminUpcomingRaceCard";
 import { AdminTrackRecentList } from "@/components/AdminTrackRecentList";
 import { LapTimeForm } from "@/components/LapTimeForm";
 import { adminText } from "@/lib/admin-text";
+import { canUseProtectedAdminArea } from "@/lib/auth";
 import { getDrivers } from "@/db/queries/drivers";
 import { getAllLapTimes } from "@/db/queries/lap-times";
 
@@ -11,15 +12,18 @@ export const dynamic = "force-dynamic";
 export default async function InvoerschermPage() {
   let drivers = [];
   let recentLapTimes = [];
+  let isAdmin = false;
 
   try {
-    [drivers, recentLapTimes] = await Promise.all([
+    [drivers, recentLapTimes, { isReady: isAdmin }] = await Promise.all([
       getDrivers(),
-      getAllLapTimes()
+      getAllLapTimes(),
+      canUseProtectedAdminArea()
     ]);
   } catch {
     drivers = [];
     recentLapTimes = [];
+    isAdmin = false;
   }
 
   return (
@@ -38,14 +42,14 @@ export default async function InvoerschermPage() {
               ) : null}
             </div>
             <div className="panel-body">
-              <LapTimeForm initialDrivers={drivers} />
+              <LapTimeForm initialDrivers={drivers} isAdmin={isAdmin} />
             </div>
           </section>
 
           <AdminUpcomingRaceCard />
         </div>
 
-        <AdminTrackRecentList entries={recentLapTimes} />
+        <AdminTrackRecentList entries={recentLapTimes} isAdmin={isAdmin} />
       </div>
     </AdminShell>
   );

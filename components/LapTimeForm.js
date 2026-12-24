@@ -6,6 +6,7 @@ import { CircuitRecordCelebration } from "@/components/CircuitRecordCelebration"
 import { ConditionSlider } from "@/components/ConditionSlider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Icon } from "@/components/Icons";
+import { LoginRequiredDialog } from "@/components/LoginRequiredDialog";
 import { SetupIndicator } from "@/components/SetupIndicator";
 import { ToggleSlider } from "@/components/ToggleSlider";
 import { circuitNames, getCircuitFlagAsset } from "@/lib/circuit-assets";
@@ -63,7 +64,7 @@ function sortDrivers(drivers) {
   return [...drivers].sort((left, right) => left.name.localeCompare(right.name, "nl-NL"));
 }
 
-export function LapTimeForm({ initialDrivers = [] }) {
+export function LapTimeForm({ initialDrivers = [], isAdmin = false }) {
   const router = useRouter();
   const [values, setValues] = useState(initialState);
   const [drivers, setDrivers] = useState(() => sortDrivers(initialDrivers));
@@ -75,6 +76,8 @@ export function LapTimeForm({ initialDrivers = [] }) {
   const [renamingDriverId, setRenamingDriverId] = useState(null);
   const [driverToRename, setDriverToRename] = useState(null);
   const [renameValue, setRenameValue] = useState("");
+  const [driverToDelete, setDriverToDelete] = useState(null);
+  const [isLoginRequired, setIsLoginRequired] = useState(false);
   const [isCreatingDriver, setIsCreatingDriver] = useState(false);
   const [newDriverName, setNewDriverName] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -321,6 +324,42 @@ export function LapTimeForm({ initialDrivers = [] }) {
     });
   }
 
+  async function handleDeleteDriver(driver) {
+    setDriverToDelete(null);
+    setError("");
+    setFeedback("");
+
+    const response = await fetch("/api/drivers", {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name: driver.name })
+    });
+
+    const payload = await readJsonSafely(response);
+
+    if (!response.ok) {
+      setError(payload?.error || adminText.lapForm.deleteDriverError);
+      return;
+    }
+
+    setDrivers((current) => current.filter((currentDriver) => currentDriver.name !== driver.name));
+    setValues((current) => ({
+      ...current,
+      driverName: current.driverName === driver.name ? "" : current.driverName
+    }));
+    setFeedback(
+      adminText.lapForm.deleteDriverSuccess
+        .replace("{name}", driver.name)
+        .replace("{count}", String(payload?.deletedLapTimeCount ?? 0))
+    );
+
+    startTransition(() => {
+      router.refresh();
+    });
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setFeedback("");
@@ -495,12 +534,38 @@ export function LapTimeForm({ initialDrivers = [] }) {
                                   disabled={!driver.id || Boolean(renamingDriverId)}
                                   onClick={(event) => {
                                     event.stopPropagation();
+                                    setIsDriverMenuOpen(false);
+
+                                    if (!isAdmin) {
+                                      setIsLoginRequired(true);
+                                      return;
+                                    }
+
                                     setRenameValue(driver.name);
                                     setDriverToRename(driver);
-                                    setIsDriverMenuOpen(false);
                                   }}
                                 >
                                   {renamingThisDriver ? <span className="driver-option-spinner" /> : <Icon name="pencil" />}
+                                </button>
+                                <button
+                                  className="driver-option-delete is-danger"
+                                  type="button"
+                                  aria-label={adminText.lapForm.deleteDriverAria.replace("{name}", driver.name)}
+                                  title={adminText.lapForm.deleteDriver}
+                                  disabled={!driver.id || Boolean(renamingDriverId)}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    setIsDriverMenuOpen(false);
+
+                                    if (!isAdmin) {
+                                      setIsLoginRequired(true);
+                                      return;
+                                    }
+
+                                    setDriverToDelete(driver);
+                                  }}
+                                >
+                                  <Icon name="trash" />
                                 </button>
                               </div>
                             );
@@ -686,6 +751,20 @@ export function LapTimeForm({ initialDrivers = [] }) {
           onCancel={() => setDriverToRename(null)}
         />
       ) : null}
+
+      {driverToDelete ? (
+        <ConfirmDialog
+          title={adminText.lapForm.deleteDriverConfirm.replace("{name}", driverToDelete.name)}
+          message={adminText.lapForm.deleteDriverMessage}
+          confirmLabel={adminText.lapForm.deleteDriver}
+          cancelLabel={adminText.lapForm.cancelDriver}
+          isDanger
+          onConfirm={() => handleDeleteDriver(driverToDelete)}
+          onCancel={() => setDriverToDelete(null)}
+        />
+      ) : null}
+
+      {isLoginRequired ? <LoginRequiredDialog onCancel={() => setIsLoginRequired(false)} /> : null}
 
       <CircuitRecordCelebration record={celebrationRecord} onClose={() => setCelebrationRecord(null)} />
     </form>

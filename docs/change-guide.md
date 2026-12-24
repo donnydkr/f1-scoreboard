@@ -80,12 +80,11 @@ Wijzig `MIN_LAP_TIME_MS` of `MAX_LAP_TIME_MS` in `lib/time.js` en de tekst `lapT
 
 Werkvolgorde:
 
-1. Nieuwe migratie toevoegen in `db/migrations/`. Postgres voert die alleen automatisch uit op een lege database. Op bestaande installaties moet je het SQL-bestand zelf uitvoeren.
+1. Nieuwe migratie toevoegen in `db/migrations/`. `scripts/migrate.mjs` voert nieuwe bestanden één keer uit als de app-container start, ook op bestaande installaties. Pas een bestand dat al is uitgevoerd niet meer aan.
 2. Querylaag aanpassen in `db/queries/`
 3. API-routes aanpassen
 4. UI aanpassen
-5. `README.md` bijwerken als er een nieuwe migratiestap nodig is
-6. Relevante docs in `docs/` bijwerken
+5. Relevante docs in `docs/` bijwerken
 
 ## Belangrijke conventies in deze repo
 

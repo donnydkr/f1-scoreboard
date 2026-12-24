@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DriverName } from "@/components/DriverName";
 import { Icon } from "@/components/Icons";
+import { LoginRequiredDialog } from "@/components/LoginRequiredDialog";
 import { RainIndicator } from "@/components/RainIndicator";
 import { adminText } from "@/lib/admin-text";
 import { getCircuitAsset, getCircuitFlagAsset } from "@/lib/circuit-assets";
-import { formatDate, formatLapTime } from "@/lib/time";
+import { formatLapTime } from "@/lib/time";
 
 async function readJsonSafely(response) {
   const contentType = response.headers.get("content-type") || "";
@@ -25,7 +26,7 @@ async function readJsonSafely(response) {
   }
 }
 
-export function RecentLapTimesList({ entries, fastestIds }) {
+export function RecentLapTimesList({ entries, fastestIds, isAdmin }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -79,7 +80,7 @@ export function RecentLapTimesList({ entries, fastestIds }) {
                 <DriverName name={entry.driver_name} />
                 <span className="recent-meta">
                   {flagSrc ? <img className="recent-flag" src={flagSrc} alt="" aria-hidden="true" /> : null}
-                  {entry.track_name} · <span className="recent-date">{formatDate(entry.session_date)}</span>
+                  {entry.track_name}
                 </span>
               </div>
               <span className={`recent-time${isFastest ? " is-fastest" : ""}`}>
@@ -101,7 +102,8 @@ export function RecentLapTimesList({ entries, fastestIds }) {
           );
         })}
       </div>
-      {entryToDelete ? (
+      {entryToDelete && !isAdmin ? <LoginRequiredDialog onCancel={() => setEntryToDelete(null)} /> : null}
+      {entryToDelete && isAdmin ? (
         <ConfirmDialog
           title={adminText.recentTimesList.confirmDelete}
           message={`${formatLapTime(entryToDelete.lap_time_ms)} - ${entryToDelete.driver_name} - ${entryToDelete.track_name}`}

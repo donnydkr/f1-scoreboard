@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { createDriver, updateDriverNameByCurrentName } from "@/db/queries/drivers";
+import { createDriver, deleteDriverByName, updateDriverNameByCurrentName } from "@/db/queries/drivers";
 import { adminText } from "@/lib/admin-text";
+import { getAdminAccessError } from "@/lib/auth";
 
 function requireText(value) {
   if (typeof value !== "string") {
@@ -31,8 +32,46 @@ export async function POST(request) {
   }
 }
 
+export async function DELETE(request) {
+  try {
+    const accessError = await getAdminAccessError();
+
+    if (accessError) {
+      return accessError;
+    }
+
+    const body = await request.json();
+    const name = requireText(body?.name);
+
+    if (!name) {
+      return NextResponse.json({ error: adminText.api.driverRequired }, { status: 400 });
+    }
+
+    const result = await deleteDriverByName(name);
+
+    if (!result) {
+      return NextResponse.json({ error: adminText.api.driverNotFound }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, deletedLapTimeCount: result.deletedLapTimeCount });
+  } catch (error) {
+    console.error("Failed to delete driver", error);
+
+    return NextResponse.json(
+      { error: adminText.api.driverDeleteServerError },
+      { status: 500 }
+    );
+  }
+}
+
 export async function PATCH(request) {
   try {
+    const accessError = await getAdminAccessError();
+
+    if (accessError) {
+      return accessError;
+    }
+
     const body = await request.json();
     const currentName = requireText(body?.currentName);
     const newName = requireText(body?.newName);

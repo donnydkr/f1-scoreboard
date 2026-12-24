@@ -19,7 +19,7 @@ async function readJsonSafely(response) {
   }
 }
 
-export function AdminLoginForm() {
+export function AdminLoginForm({ returnTo = "/admin" }) {
   const router = useRouter();
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("admin");
@@ -47,7 +47,7 @@ export function AdminLoginForm() {
       return;
     }
 
-    router.push(payload?.mustChangePassword ? "/admin/password" : "/admin");
+    router.push(payload?.mustChangePassword ? "/admin/password" : returnTo);
     router.refresh();
   }
 

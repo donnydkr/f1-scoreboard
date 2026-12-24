@@ -48,9 +48,9 @@ docker compose up -d --build
 
 ## First Run on Another PC or VPS
 
-If the database is still empty, you do not need to run separate migration commands.
-The Postgres container automatically executes the SQL files in `db/migrations/` when a new database volume starts for the first time.
-On an existing database, new migration files are not applied automatically: run them manually.
+You do not need to run separate migration commands.
+Every time the app container starts, `scripts/migrate.mjs` applies the files in `db/migrations/` that have not run yet, also on an existing database.
+If a migration fails, it is rolled back and the app does not start: check `docker compose logs app`.
 
 Clean test flow:
 
@@ -103,7 +103,7 @@ For public repositories, the token is usually not required. For private reposito
 
 The first login is `admin` / `admin`; you must then choose a new password.
 
-The app is meant for local use. The lap time and driver APIs do not require a login, so anyone who can reach the app can add, edit or delete lap times. Do not expose it to the internet as is.
+The app is meant for local use. Anyone who can reach the app can add lap times and drivers. Editing and deleting them requires the admin login. Do not expose it to the internet as is.
 
 Lap times must be between 30 seconds and 3 minutes.
 
