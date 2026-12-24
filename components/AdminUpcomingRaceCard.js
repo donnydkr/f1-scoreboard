@@ -9,8 +9,8 @@ export function AdminUpcomingRaceCard() {
     return null;
   }
 
-  const circuitImage = getCircuitAsset(race.circuitName);
-  const circuitFlag = getCircuitFlagAsset(race.circuitName);
+  const circuitImage = getCircuitAsset(race.trackName);
+  const circuitFlag = getCircuitFlagAsset(race.trackName);
 
   return (
     <section className="panel admin-race-panel">
