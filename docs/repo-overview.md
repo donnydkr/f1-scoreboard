@@ -81,8 +81,6 @@ De app draait lokaal op de laptop bij de sims en heeft drie onderdelen:
   Recordbeheer, met `AdminCsvImportForm.js` voor de import
 - `components/AdminUpcomingRaceCard.js`
   Eerstvolgende race op het invoerscherm
-- `components/PublicNewsBanner.js`
-  Lichtkrant met de laatste tijden
 - `components/LapTimeForm.js`
   Invoerformulier voor nieuwe tijden
 - `components/AdminTrackRecentList.js`

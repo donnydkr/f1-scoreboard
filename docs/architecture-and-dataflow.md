@@ -18,7 +18,7 @@ Deze pagina's gebruiken `export const dynamic = "force-dynamic"` (behalve de red
 
 1. De browser opent `/` en wordt doorgestuurd naar `/public`
 2. De pagina haalt alle tijden op via `getAllLapTimes()` en het actieve circuit via `getAppSetting("public_active_circuit")`
-3. `PublicNewsBanner` toont de laatste tijden, `PublicTrackScoreboard` toont per circuit de snelste tijden en de circuitfilters
+3. `PublicTrackScoreboard` toont per circuit de snelste tijden en de circuitfilters
 4. `AutoRefresh` ververst de data elke 5 seconden (`SCOREBOARD_REFRESH_MS`)
 5. Komt er een nieuw circuitrecord binnen, dan verschijnt `CircuitRecordCelebration`
 
